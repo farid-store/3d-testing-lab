@@ -1,23 +1,20 @@
 # Architecture
 
 ## Isolation model
-This directory is a standalone Next.js application. Its package manifest, Next.js configuration, TypeScript configuration, app source, assets, and styles live inside `3d-testing/`.
+This repository is a standalone Next.js application. Its package manifest, Next.js configuration, TypeScript configuration, app source, components, documentation, and skills all live at the repository root.
 
-The root Mystery Gacha application is not a dependency of this prototype and must not be edited to make the prototype run.
+The Mystery Gacha application is a separate repository and is not a dependency of this prototype.
 
 ## Structure
 ```text
-3d-testing/
+.
   app/
     globals.css
     layout.tsx
     page.tsx
   components/
+    AgentChatDemo.tsx
     WorldCanvas.tsx
-  scenes/
-  agents/
-  assets/
-  styles/
   skills/
   package.json
   next.config.mjs
@@ -35,4 +32,4 @@ The root Mystery Gacha application is not a dependency of this prototype and mus
 Start with local typed configuration and deterministic demo responses. Do not introduce Firebase, authentication, external AI providers, or secrets until a later scope decision.
 
 ## Deployment
-Create a separate Vercel project using the same GitHub repository and set its Root Directory to `3d-testing`. Verify the project root and build command before enabling deployments.
+Create a separate Vercel project connected to this repository. Use the repository root (`./`) as Root Directory and the `main` branch for the initial deployment. Verify build logs before treating the prototype as ready.
