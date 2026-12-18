@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Vector3 } from "three";
 import type { Group, Mesh } from "three";
 
-type AgentId = "market" | "research" | "strategy" | "risk" | "education" | "lounge";
+export type AgentId = "market" | "research" | "strategy" | "risk" | "education" | "lounge";
 
 const zoneTargets: Record<AgentId, [number, number, number]> = {
   market: [-5.8, 1.1, -4.1], research: [5.8, 1.1, -4.1],
