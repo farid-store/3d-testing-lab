@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import WorldCanvas from "@/components/WorldCanvas";
+import WorldCanvas, { type AgentId } from "@/components/WorldCanvas";
 import AgentChatDemo from "@/components/AgentChatDemo";
 
 const agents = [
@@ -11,7 +11,7 @@ const agents = [
   { id: "risk", number: "04", name: "Risk Management", role: "Risk Manager", detail: "Capital protection and trading discipline.", brief: "Reviews position risk, exposure, and process discipline before execution.", status: "PROTOTYPE" },
   { id: "education", number: "05", name: "Education", role: "Trading Educator", detail: "Learn, analyze, grow.", brief: "Explains trading concepts and helps structure a learning path.", status: "PROTOTYPE" },
   { id: "lounge", number: "06", name: "Trading Lounge", role: "Community Host", detail: "Ideas, discussion, and community.", brief: "A future meeting point for member discussions and shared ideas.", status: "PLANNED" },
-];
+] as const;
 
 export default function HomePage() {
   const [activeAgent, setActiveAgent] = useState<(typeof agents)[number] | null>(null);
