@@ -5,87 +5,71 @@ import WorldCanvas, { type AgentId } from "@/components/WorldCanvas";
 import AgentChatDemo from "@/components/AgentChatDemo";
 
 const agents = [
-  { id: "market", number: "01", name: "Market Intelligence", role: "Market Analyst", detail: "Market context, price action, and key levels.", brief: "Monitors market conditions and turns price behaviour into a clear daily briefing.", status: "READY" },
-  { id: "research", number: "02", name: "Research", role: "Research Analyst", detail: "Macro themes, assets, and market structure.", brief: "Connects macro events, cross-asset themes, and structural market changes.", status: "READY" },
-  { id: "strategy", number: "03", name: "Strategy", role: "Strategy Assistant", detail: "Trading systems, setups, and execution.", brief: "Helps organise a trading plan, scenario map, and execution checklist.", status: "PROTOTYPE" },
-  { id: "risk", number: "04", name: "Risk Management", role: "Risk Manager", detail: "Capital protection and trading discipline.", brief: "Reviews position risk, exposure, and process discipline before execution.", status: "PROTOTYPE" },
-  { id: "education", number: "05", name: "Education", role: "Trading Educator", detail: "Learn, analyze, grow.", brief: "Explains trading concepts and helps structure a learning path.", status: "PROTOTYPE" },
-  { id: "lounge", number: "06", name: "Trading Lounge", role: "Community Host", detail: "Ideas, discussion, and community.", brief: "A future meeting point for member discussions and shared ideas.", status: "PLANNED" },
+  { id: "market", number: "01", name: "Market Intelligence", short: "Market", role: "Market Analyst", detail: "Market context, price action, and key levels.", brief: "Monitors market conditions and turns price behaviour into a clear daily briefing.", status: "READY", color: "#57a6b2" },
+  { id: "research", number: "02", name: "Research", short: "Research", role: "Research Analyst", detail: "Macro themes, assets, and market structure.", brief: "Connects macro events, cross-asset themes, and structural market changes.", status: "READY", color: "#54b998" },
+  { id: "strategy", number: "03", name: "Strategy", short: "Strategy", role: "Strategy Assistant", detail: "Trading systems, setups, and execution.", brief: "Helps organise a trading plan, scenario map, and execution checklist.", status: "PROTOTYPE", color: "#53bfd1" },
+  { id: "risk", number: "04", name: "Risk Management", short: "Risk", role: "Risk Manager", detail: "Capital protection and trading discipline.", brief: "Reviews position risk, exposure, and process discipline before execution.", status: "PROTOTYPE", color: "#e6ae54" },
+  { id: "education", number: "05", name: "Education", short: "Education", role: "Trading Educator", detail: "Learn, analyze, grow.", brief: "Explains trading concepts and helps structure a learning path.", status: "PROTOTYPE", color: "#a77bd5" },
+  { id: "lounge", number: "06", name: "Trading Lounge", short: "Lounge", role: "Community Host", detail: "Ideas, discussion, and community.", brief: "A future meeting point for member discussions and shared ideas.", status: "PLANNED", color: "#e17e91" },
 ] as const;
+
+const areas = ["Overview", "Market", "Research", "Strategy", "Risk", "Meeting", "Lounge"];
 
 export default function HomePage() {
   const [activeAgent, setActiveAgent] = useState<(typeof agents)[number] | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [activeArea, setActiveArea] = useState("Overview");
+
+  function selectAgent(id: AgentId) {
+    const next = agents.find((agent) => agent.id === id) ?? null;
+    setActiveAgent(next);
+    setPanelOpen(true);
+  }
 
   return (
-    <main className="world-shell">
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Golden Break home">
-          <span className="brand-mark">GB</span>
-          <span className="brand-copy"><strong>GOLDEN BREAK</strong><small>CAPITAL · DIGITAL WORLD</small></span>
-        </a>
-        <div className="topbar-right">
-          <span className="system-status"><i /> SYSTEM ONLINE</span>
-          <span className="edition">EXPERIENCE / 002</span>
-        </div>
-      </header>
+    <main className="virtual-app">
+      <div className="world-stage">
+        <div className="world-wash" />
+        <WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={selectAgent} />
+        <header className="brand-card">
+          <div className="brand-symbol">GB</div>
+          <div><strong>GOLDEN BREAK CAPITAL</strong><small>TRADING WORLD <i /> ONLINE</small></div>
+        </header>
+        <button className="panel-toggle" onClick={() => setPanelOpen((v) => !v)}>{panelOpen ? "Tutup panel" : "Buka panel"}</button>
 
-      <section className="hero-grid">
-        <div className="hero-copy">
-          <p className="eyebrow"><span /> THE NEXT DIMENSION OF TRADING</p>
-          <h1>Enter the<br /><em>Trading World.</em></h1>
-          <p className="hero-description">A connected environment for market intelligence, research, strategy, and the people building a better trading process.</p>
-          <div className="hero-actions">
-            <a className="primary-action" href="#world">EXPLORE THE WORLD <span>↗</span></a>
-            <span className="micro-note">INTERACTIVE ENVIRONMENT · PROTOTYPE 02</span>
-          </div>
-          <div className="hero-meta">
-            <div><strong>06</strong><span>DESTINATIONS</span></div>
-            <div><strong>06</strong><span>AGENT PROFILES</span></div>
-            <div><strong>01</strong><span>CONNECTED WORLD</span></div>
-          </div>
-        </div>
-
-        <div className="scene-frame" id="world">
-          <div className="scene-topline"><span>WORLD OVERVIEW · SELECT A WORKSTATION</span><span>GB / 3D-002</span></div>
-          <WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={(id) => setActiveAgent(agents.find((agent) => agent.id === id) ?? null)} />
-          <div className="scene-caption"><span>01 — CENTRAL COMMAND</span><span>DRAG TO ROTATE · SCROLL TO ZOOM · SELECT A ZONE TO FOCUS</span></div>
-          <div className="scene-crosshair">+</div>
-          {activeAgent && (
-            <aside className="agent-panel" aria-live="polite">
-              <button className="agent-close" onClick={() => setActiveAgent(null)} aria-label="Close agent panel">×</button>
-              <p className="eyebrow">GOLDEN BREAK AGENT / {activeAgent.number}</p>
-              <span className="agent-status"><i /> {activeAgent.status}</span>
-              <h3>{activeAgent.name}</h3>
-              <p className="agent-role">{activeAgent.role}</p>
-              <p className="agent-brief">{activeAgent.brief}</p>
-              <AgentChatDemo key={activeAgent.id} agentName={activeAgent.name} />
-              <div className="agent-panel-foot"><span>INTERACTION PREVIEW</span><span>AI CONNECTION NOT ENABLED</span></div>
-            </aside>
-          )}
-        </div>
-      </section>
-
-      <section className="destinations">
-        <div className="section-heading">
-          <div><p className="eyebrow">THE ENVIRONMENT</p><h2>Meet your <em>specialists.</em></h2></div>
-          <p>Select a workstation in the 3D room or choose a specialist below.<br />Agent profiles are interactive prototypes; AI services are not connected yet.</p>
-        </div>
-        <div className="area-grid">
+        <aside className={`agent-rail ${panelOpen ? "visible" : "hidden"}`} aria-label="Daftar agent">
+          <div className="rail-title"><span>WORKSPACES</span><span>06</span></div>
           {agents.map((agent) => (
-            <button className={`area-card ${activeAgent?.id === agent.id ? "is-active" : ""}`} key={agent.id} onClick={() => setActiveAgent(agent)} aria-pressed={activeAgent?.id === agent.id}>
-              <span className="area-number">{agent.number} <small> / {agent.status}</small></span>
-              <div><h3>{agent.name}</h3><p>{agent.detail}</p></div>
-              <span className="area-arrow">↗</span>
+            <button key={agent.id} className={`agent-choice ${activeAgent?.id === agent.id ? "selected" : ""}`} onClick={() => selectAgent(agent.id)}>
+              <span className="agent-orb" style={{ "--orb": agent.color } as React.CSSProperties}><i /><i /></span>
+              <span className="agent-choice-copy"><strong>{agent.name}</strong><small>{agent.role}</small></span>
+              <span className="agent-index">{agent.number}</span>
             </button>
           ))}
-        </div>
-      </section>
+        </aside>
 
-      <footer className="footer">
-        <span>GOLDEN BREAK CAPITAL</span>
-        <span>INDEPENDENT 3D EXPERIENCE · NOT CONNECTED TO THE MAIN WEBSITE</span>
-        <span>BUILD 0.2.0</span>
-      </footer>
+        {activeAgent && panelOpen && (
+          <aside className="detail-panel" aria-live="polite">
+            <button className="detail-close" onClick={() => setActiveAgent(null)} aria-label="Close agent panel">×</button>
+            <div className="detail-kicker">GOLDEN BREAK / AGENT {activeAgent.number}</div>
+            <div className="detail-heading"><span className="detail-orb" style={{background:activeAgent.color}}/><div><h2>{activeAgent.name}</h2><p>{activeAgent.role}</p></div></div>
+            <span className="detail-status">● {activeAgent.status}</span>
+            <p className="detail-brief">{activeAgent.brief}</p>
+            <AgentChatDemo key={activeAgent.id} agentName={activeAgent.name}/>
+            <p className="detail-note">LOCAL PREVIEW · AI CONNECTION NOT ENABLED</p>
+          </aside>
+        )}
+
+        <nav className="world-nav" aria-label="Area virtual">
+          {areas.map((area) => <button key={area} className={activeArea === area ? "active" : ""} onClick={() => {
+            setActiveArea(area);
+            const map: Record<string, AgentId> = {Market:"market",Research:"research",Strategy:"strategy",Risk:"risk",Lounge:"lounge"};
+            if (map[area]) selectAgent(map[area]);
+            else if (area === "Overview" || area === "Meeting") { setActiveAgent(null); }
+          }}>{area}</button>)}
+        </nav>
+        <div className="stage-hint"><span>DRAG</span> ROTATE <b>·</b> SCROLL ZOOM <b>·</b> SELECT A WORKSPACE</div>
+      </div>
     </main>
   );
 }
