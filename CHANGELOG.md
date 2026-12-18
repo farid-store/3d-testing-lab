@@ -1,9 +1,15 @@
 # Changelog
 
+## 0.7.0 — Standalone repository migration
+- Migrated all 20 project files from `mystery-gacha/3d-testing/` into the root of `farid-store/3d-testing-lab`.
+- Updated the project setup and testing documentation for repository-root deployment.
+- The original Mystery Gacha repository and its branches remain unchanged.
+
+
 All notable changes to the isolated Golden Break 3D Zone prototype are recorded here.
 
-## 0.6.0 — Zone navigation and ambient activity\n- Added smooth camera focus when a specialist zone is selected from the scene or destination cards.\n- Closing the profile returns the camera focus to the central overview while preserving the viewing angle.\n- Added subtle animated workstation activity beacons and clearer navigation guidance.\n- Kept all implementation changes within `3d-testing/`.\n\n## Unreleased
-- Added a standalone Next.js 15 / React 19 application foundation under `3d-testing/`.
+## 0.6.0 — Zone navigation and ambient activity\n- Added smooth camera focus when a specialist zone is selected from the scene or destination cards.\n- Closing the profile returns the camera focus to the central overview while preserving the viewing angle.\n- Added subtle animated workstation activity beacons and clearer navigation guidance.\n- Kept all implementation changes within the standalone repository root.\n\n## Unreleased
+- Added a standalone Next.js 15 / React 19 application foundation under the standalone repository root.
 - Added a responsive Golden Break landing shell and an initial 3D command-room scene with orbit camera controls.
 - Added isolated package, Next.js, and TypeScript configuration.
 - Updated project documentation and phase checklists.
@@ -26,7 +32,7 @@ All notable changes to the isolated Golden Break 3D Zone prototype are recorded 
 - Added a local conversation panel to each agent profile.
 - Added role-specific fixed sample responses and message history for interaction testing.
 - Clearly labelled the experience as a demo; no AI service, user account, or live market data is connected.
-- Kept all changes inside `3d-testing/`.
+- Kept all changes inside the standalone repository root.
 
 ## 0.3.0 — Workstation zone identity
 - Added distinct workstation base platforms and restrained accent strips to help visually distinguish specialist stations.
