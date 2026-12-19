@@ -1,9 +1,8 @@
 "use client";
 
-import { useWorld } from "./context";
+import type { PortfolioSnapshot } from "./context";
 
-export function PortfolioWallScreen() {
-  const {portfolio,portfolioError}=useWorld();
+export function PortfolioWallScreen({ portfolio, portfolioError }: { portfolio: PortfolioSnapshot | null; portfolioError: string | null }) {
   const money=(v:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:portfolio?.currency||"USD",maximumFractionDigits:2}).format(v||0);
   const pct=(v:number)=>`${Number(v||0).toFixed(2)}%`;
   const live=portfolio?.connectionStatus==="LIVE";

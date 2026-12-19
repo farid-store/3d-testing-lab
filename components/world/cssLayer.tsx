@@ -6,7 +6,7 @@
 // tetap tertutup objek 3D yang ada di depannya.
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createRoot, type Root } from "react-dom/client";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { DoubleSide, NoBlending, Quaternion, Scene, Vector3 } from "three";
@@ -103,12 +103,24 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
   const obj = useMemo(() => new CSS3DObject(el), [el]);
   const st = useRef({ key: "", t: 0 });
   const contentRef = useRef(content);
+  const portalRoot = useRef<Root | null>(null);
   contentRef.current = content;
+
+  useEffect(() => {
+    if (portal == null) return;
+    const root = createRoot(el);
+    portalRoot.current = root;
+    return () => { portalRoot.current = null; root.unmount(); };
+  }, [el]);
+
+  useEffect(() => {
+    if (portal != null) portalRoot.current?.render(portal);
+  }, [portal]);
 
   useEffect(() => {
     if (!scene) return;
     scene.add(obj);
-    return () => { scene.remove(obj); el.innerHTML = ""; el.remove(); st.current.key = ""; };
+    return () => { scene.remove(obj); if (portal == null) el.innerHTML = ""; el.remove(); st.current.key = ""; };
   }, [scene, obj, el]);
 
   useFrame((_, dt) => {
@@ -142,7 +154,7 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
 
   return (
     <>
-    {portal != null ? createPortal(portal, el) : null}
+    
     <group ref={grp}>
       <mesh ref={hole} visible={false}>
         <planeGeometry args={[worldW, worldH]} />
