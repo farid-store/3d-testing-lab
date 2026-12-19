@@ -30,7 +30,7 @@ export default function HomePage() {
     <main className="virtual-app">
       <div className="world-stage">
         <div className="world-wash" />
-        <WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={selectAgent} />
+        <WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={selectAgent} showHud={false} />
         <header className="brand-card">
           <div className="brand-symbol">GB</div>
           <div><strong>GOLDEN BREAK CAPITAL</strong><small>TRADING WORLD <i /> ONLINE</small></div>

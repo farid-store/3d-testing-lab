@@ -1,0 +1,76 @@
+"use client";
+
+import { createContext, useContext } from "react";
+import { Vector3 } from "three";
+import { DOORS } from "./layout";
+import type { AgentId, RoomId } from "./layout";
+import type { Screens } from "./screens";
+
+export type Sel =
+  | { kind: "object"; id: string }
+  | { kind: "room"; id: RoomId }
+  | { kind: "agent"; id: AgentId }
+  | null;
+
+export interface UIState {
+  tv: { on: boolean; mode: number };
+  disp: { on: boolean; mode: number };
+  coffee: boolean;
+  fridge: boolean;
+  arcade: Record<string, boolean>;
+  /** kunci "row_sisi"; undefined = menyala */
+  mon: Record<string, boolean>;
+  lights: Record<RoomId, boolean>;
+  night: boolean;
+  paused: boolean;
+}
+
+export const initialUI: UIState = {
+  tv: { on: true, mode: 0 },
+  disp: { on: true, mode: 0 },
+  coffee: false,
+  fridge: false,
+  arcade: { arc1: true, arc2: false, arc3: false },
+  mon: {},
+  lights: {
+    trading: true, meeting: true, lounge: true, reception: true, corridor: true,
+    media: true, games: true, pantry: true, restroom: true, server: true,
+  },
+  night: false,
+  paused: false,
+};
+
+/* State mutable per-frame (tidak memicu re-render React). */
+export interface DoorState { open: number; manual: boolean; requests: number; hold: number; holder: AgentId | null }
+export interface CharState { pos: Vector3; yaw: number; room: RoomId; label: string; moving: boolean }
+export interface Sim {
+  doors: Record<string, DoorState>;
+  chars: Partial<Record<AgentId, CharState>>;
+  occ: Map<string, AgentId>;
+  paused: boolean;
+  seed: number;
+  screens: Screens | null;
+}
+export function createSim(seed = 1337): Sim {
+  const doors: Record<string, DoorState> = {};
+  for (const d of DOORS) doors[d.id] = { open: 0, manual: false, requests: 0, hold: 0, holder: null };
+  return { doors, chars: {}, occ: new Map(), paused: false, seed, screens: null };
+}
+
+export interface WorldApi {
+  ui: UIState;
+  setUI: (f: (u: UIState) => UIState) => void;
+  sim: Sim;
+  sel: Sel;
+  setSel: (s: Sel) => void;
+  hover: (text: string | null) => void;
+  selectAgent: (id: AgentId) => void;
+  pickRoom: (id: RoomId) => void;
+}
+
+export const WorldCtx = createContext<WorldApi | null>(null);
+export function useWorld(): WorldApi {
+  const v = useContext(WorldCtx);
+  if (!v) throw new Error("useWorld harus dipakai di dalam <WorldCtx.Provider>");
+  return v;
+}
