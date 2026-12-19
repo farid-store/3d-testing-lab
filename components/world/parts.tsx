@@ -6,6 +6,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { BoxGeometry, EdgesGeometry } from "three";
 import type { Group, Material } from "three";
+import { Vector3 } from "three";
+import { TradingViewEmbed } from "./ExternalWidgets";
 import { M, basic, boxGeo, solid } from "./materials";
 import { useWorld } from "./context";
 import type { DoorDef, WallDef, RoomId } from "./layout";
@@ -279,24 +281,48 @@ export function FloorLamp({ position, room }: { position: V3; room: RoomId }) {
   );
 }
 
+const MONITOR_SYMBOLS: Record<string, string> = {
+  "0_a": "OANDA:XAUUSD", "0_b": "FX:EURUSD",
+  "1_a": "FX:GBPUSD", "1_b": "FX:USDJPY",
+  "2_a": "FX:AUDUSD", "2_b": "FX:USDCAD",
+  "3_a": "BITSTAMP:BTCUSD", "3_b": "BINANCE:ETHUSDT",
+  "4_a": "OANDA:XAGUSD", "4_b": "TVC:DXY",
+};
+
 export function Monitor({ position, yaw = 0, id }: { position: V3; yaw?: number; id: string }) {
   const api = useWorld();
   const on = api.ui.mon[id] !== false;
   const scr = api.sim.screens!;
+  const camera = useThree((s) => s.camera);
+  const root = useRef<Group>(null);
+  const nearRef = useRef(false);
+  const [near, setNear] = useState(false);
+  const worldPos = useMemo(() => new Vector3(), []);
+  const symbol = MONITOR_SYMBOLS[id] || "OANDA:XAUUSD";
+
+  useFrame(() => {
+    if (!root.current) return;
+    root.current.getWorldPosition(worldPos);
+    const next = camera.position.distanceToSquared(worldPos) < 17 * 17;
+    if (next !== nearRef.current) {
+      nearRef.current = next;
+      setNear(next);
+    }
+  });
+
   return (
-    <group position={position} rotation={[0, yaw, 0]}>
+    <group ref={root} position={position} rotation={[0, yaw, 0]}>
       <Cyl position={[0, 0.008, -0.03]} r={0.1} h={0.016} mat={M.dark} seg={16} />
       <Box position={[0, 0.12, -0.04]} size={[0.04, 0.22, 0.03]} mat={M.dark} cast={false} />
       <Interactive
-        id={`mon_${id}`} label="Monitor kerja" hint="klik untuk nyala / mati"
+        id={`mon_${id}`} label={`Monitor ${symbol}`} hint="klik untuk pilih atau matikan monitor"
         onActivate={() => api.setUI((u) => ({ ...u, mon: { ...u.mon, [id]: !(u.mon[id] !== false) } }))}
         box={{ size: [0.64, 0.4, 0.06], pos: [0, 0.36, 0] }}
       >
         <Box position={[0, 0.36, 0]} size={[0.62, 0.38, 0.03]} mat={M.dark} cast={false} />
-        <mesh position={[0, 0.36, 0.0165]} material={on ? scr.mon.mat : M.screenOff}>
-          <planeGeometry args={[0.57, 0.33]} />
-        </mesh>
+        {!near && <mesh position={[0, 0.36, 0.0165]} material={on ? scr.mon.mat : M.screenOff}><planeGeometry args={[0.57, 0.33]} /></mesh>}
       </Interactive>
+      {on && near && <TradingViewEmbed element="tv-advanced-chart" script="https://www.tradingview-widget.com/w/en/tv-advanced-chart.js" attributes={{ symbol, interval: "15", theme: "dark", timezone: "Asia/Jakarta" }} position={[0, 0.36, 0.025]} width={560} height={315} />}
     </group>
   );
 }

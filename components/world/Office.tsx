@@ -12,6 +12,7 @@ import {
   Ball, Blinkers, Box, Cabinet, Chair, Cyl, DiningChair, DoorLeaf, FloorLamp, Interactive, Monitor, Plant, Sofa, Wall,
 } from "./parts";
 import type { V3 } from "./parts";
+import { MediaScreen, PortfolioWallScreen, TradingViewEmbed } from "./ExternalWidgets";
 
 const H = Math.PI / 2;
 
@@ -131,9 +132,12 @@ function TradingFloor() {
       {/* water cooler */}
       <Box position={[-5.9, 0.55, -8.9]} size={[0.38, 1.1, 0.38]} color="#e9ecec" />
       <Cyl position={[-5.9, 1.3, -8.9]} r={0.15} h={0.3} color="#9ccfe0" seg={14} />
-      {/* wall art */}
-      <Box position={[-2.7, 1.9, -9.25]} size={[1.0, 0.7, 0.04]} color="#2f373d" />
-      <Box position={[-2.7, 1.9, -9.225]} size={[0.9, 0.6, 0.01]} color="#d9b36a" cast={false} />
+      {/* Account overview wall display facing the middle desk row. */}
+      <group position={[-2.7, 2.0, -9.18]}>
+        <Box position={[0, 0, -0.055]} size={[3.35, 1.92, 0.14]} mat={M.dark} />
+        <Box position={[0, 0, -0.018]} size={[3.23, 1.80, 0.025]} color="#263238" cast={false} />
+        <PortfolioWallScreen position={[0, 0, 0.012]} />
+      </group>
       <mesh position={[-7.8, 2.85, -9.24]} material={labelMat("brand_wall", "Golden Break Capital", "Trading Floor", "#1f2a2e", "#f3efe4", "#d6a24c", 1024, 160)}>
         <planeGeometry args={[3.6, 0.56]} />
       </mesh>
@@ -167,7 +171,7 @@ function MeetingRoom() {
           box={{ size: [1.75, 1.02, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.7, 0.98, 0.05]} mat={M.dark} cast={false} />
-          <mesh position={[0, 0, 0.0275]} material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
+          {ui.disp.on && <TradingViewEmbed element="tv-economic-calendar" script="https://widgets.tradingview-widget.com/w/en/tv-economic-calendar.js" attributes={{ "color-theme": "dark", "currency-filter": "USD,EUR,GBP,JPY", "importance-filter": "0,1", locale: "en" }} position={[0, 0, 0.035]} width={760} height={428} />}
         </Interactive>
       </group>
       <Plant position={[-1.6, 0, -9.0]} scale={0.9} kind={1} />
@@ -246,7 +250,7 @@ function MediaRoom() {
           box={{ size: [1.95, 1.12, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.9, 1.08, 0.06]} mat={M.dark} cast={false} />
-          <mesh position={[0, 0, 0.0325]} material={scr.tv.mat}><planeGeometry args={[1.8, 1.0]} /></mesh>
+          <MediaScreen position={[0, 0, 0.04]} />
         </Interactive>
       </group>
       <Box position={[8.6, 0.24, -4.62]} size={[2.4, 0.48, 0.4]} mat={M.deskWood} tile={1.0} />
@@ -456,23 +460,23 @@ function ServerRoom() {
   const leds = [];
   for (let rack = 0; rack < 2; rack++)
     for (let row = 0; row < 8; row++)
-      leds.push({ pos: [9.0 + rack * 0.75 - 0.18, 0.35 + row * 0.2, 6.75] as V3, kind: (row % 5 === 0 ? "amber" : "green") as "amber" | "green", speed: 2 + ((row * 7 + rack * 3) % 5) });
+      leds.push({ pos: [8.55, 0.35 + row * 0.2, 7.36 + rack * 1.2] as V3, kind: (row % 5 === 0 ? "amber" : "green") as "amber" | "green", speed: 2 + ((row * 7 + rack * 3) % 5) });
   return (
     <group>
       {[0, 1].map((rack) => (
-        <group key={rack} position={[9.0 + rack * 0.75, 0, 6.35]}>
+        <group key={rack} position={[8.55, 0, 6.96 + rack * 1.2]}>
           <Box position={[0, 0.98, 0]} size={[0.65, 1.96, 0.8]} mat={M.dark} />
           <Box position={[0, 0.98, 0.395]} size={[0.58, 1.84, 0.015]} color="#1b2226" metal={0.3} rough={0.3} cast={false} />
           {Array.from({ length: 8 }, (_, i) => <Box key={i} position={[0, 0.3 + i * 0.2, 0.41]} size={[0.54, 0.14, 0.01]} color="#3b464c" cast={false} />)}
         </group>
       ))}
       <Blinkers leds={leds} />
-      <group position={[11.5, 0, 6.5]}>
-        {[0.4, 0.95, 1.5].map((y) => <Box key={y} position={[0, y, 0]} size={[1.0, 0.04, 0.5]} color="#c9c3b4" metal={0.4} cast={false} />)}
-        {[-0.5, 0.5].map((x) => <Box key={x} position={[x, 0.8, 0]} size={[0.04, 1.6, 0.5]} color="#8d9aa0" metal={0.5} cast={false} />)}
-        {[0.4, 0.95, 1.5].map((y, i) => <Box key={y} position={[-0.2 + (i % 2) * 0.1, y + 0.13, 0]} size={[0.36, 0.22, 0.34]} color={["#c8a477", "#d4b98f", "#b99468"][i]} cast={false} />)}
+      <group position={[11.45, 0, 8.15]}>
+        {[0.4, 0.95, 1.5].map((y) => <Box key={y} position={[0, y, 0]} size={[0.9, 0.04, 0.45]} color="#c9c3b4" metal={0.4} cast={false} />)}
+        {[-0.43, 0.43].map((x) => <Box key={x} position={[x, 0.8, 0]} size={[0.04, 1.6, 0.45]} color="#8d9aa0" metal={0.5} cast={false} />)}
+        {[0.4, 0.95, 1.5].map((y, i) => <Box key={y} position={[-0.2 + (i % 2) * 0.1, y + 0.13, 0]} size={[0.3, 0.22, 0.3]} color={["#c8a477", "#d4b98f", "#b99468"][i]} cast={false} />)}
       </group>
-      <mesh position={[10.2, 1.85, 5.78]} material={labelMat("server_sign", "Server & Gudang", "", "#1f2a2e", "#f3efe4", "#6fa37c", 512, 100)}>
+      <mesh position={[10.4, 1.85, 5.88]} material={labelMat("server_sign", "Server & Gudang", "Akses dijaga", "#1f2a2e", "#f3efe4", "#6fa37c", 512, 100)}>
         <planeGeometry args={[1.5, 0.3]} />
       </mesh>
     </group>
