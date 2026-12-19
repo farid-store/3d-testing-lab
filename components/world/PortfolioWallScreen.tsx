@@ -32,6 +32,5 @@ export function PortfolioWallScreen() {
         </footer>
       </>:<div style={{height:400,display:"grid",placeItems:"center",textAlign:"center",color:"#92a5a2"}}><div><b style={{color:"#d9a24f",fontSize:23}}>ACCOUNT FEED UNAVAILABLE</b><p style={{marginTop:12,fontSize:13}}>{portfolioError||"Menunggu data Golden Break Capital."}</p><p style={{fontSize:10,marginTop:7}}>Tidak ada angka akun simulasi yang ditampilkan.</p></div></div>}
       <div style={{position:"absolute",bottom:9,right:17,color:"#647775",fontSize:8,letterSpacing:".16em"}}>GBC · PORTFOLIO SUMMARY</div>
-    </div>
-  </div>;
+    </div>;
 }
