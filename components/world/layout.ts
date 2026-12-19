@@ -58,7 +58,7 @@ const win = (c: number): Opening => ({ c, w: 1.9, kind: "window" });
 const dr = (c: number, w = 1.1): Opening => ({ c, w, kind: "door" });
 
 export const WALLS: WallDef[] = [
-  { id: "back", axis: "x", c: -9.38, s0: -12.5, s1: 12.5, h: 3.2, t: 0.24, open: [win(-10.5), win(-7.8), win(-5.1), win(-0.05)] },
+  { id: "back", axis: "x", c: -9.38, s0: -12.5, s1: 12.5, h: 3.2, t: 0.24, open: [win(-10.5), win(-5.1), win(-0.05)] },
   { id: "left", axis: "z", c: -12.38, s0: -9.5, s1: 9.5, h: 3.2, t: 0.24, open: [-6.8, -3.4, 0, 3.4, 6.8].map(win) },
   { id: "front", axis: "x", c: 9.38, s0: -12.5, s1: 3.95, h: 2.6, t: 0.1, style: "glass", open: [dr(0.2, 1.3)] },
   { id: "spine", axis: "z", c: 4, s0: -9.5, s1: 9.5, h: 2.7, t: 0.16, open: [dr(-6.9), dr(-2.3), dr(3.0), dr(7.7)] },

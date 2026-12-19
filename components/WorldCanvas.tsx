@@ -306,7 +306,10 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
               <div style={{ fontSize: 10, letterSpacing: ".17em", color: "#d9a24f", fontWeight: 800 }}>GOLDEN BREAK CAPITAL</div>
               <strong style={{ display: "block", marginTop: 3, fontSize: 13 }}>MEDIA ROOM · SEARCH & PLAY</strong>
             </div>
-            <button type="button" onClick={() => { setMediaUrl(""); setMediaMessage("Layar dihentikan."); }} style={{ border: "1px solid rgba(255,255,255,.13)", background: "#151d22", color: "#e7c17f", cursor: "pointer", borderRadius: 8, padding: "7px 10px", fontSize: 10, fontWeight: 700 }}>STOP</button>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button type="button" onClick={() => { setMediaUrl(""); setMediaMessage("Layar dihentikan."); }} style={{ border: "1px solid rgba(255,255,255,.13)", background: "#151d22", color: "#e7c17f", cursor: "pointer", borderRadius: 8, padding: "7px 10px", fontSize: 10, fontWeight: 700 }}>STOP</button>
+              <button type="button" onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, on: !u.tv.on } }))} style={{ border: "1px solid rgba(255,255,255,.13)", background: ui.tv.on ? "rgba(217,162,79,.14)" : "#d9a24f", color: ui.tv.on ? "#e7c17f" : "#171d20", cursor: "pointer", borderRadius: 8, padding: "7px 10px", fontSize: 10, fontWeight: 800 }}>{ui.tv.on ? "MATIKAN" : "NYALAKAN"}</button>
+            </div>
           </header>
 
           <form onSubmit={(event) => { event.preventDefault(); void searchMedia(); }} style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8, borderBottom: "1px solid rgba(255,255,255,.08)" }}>

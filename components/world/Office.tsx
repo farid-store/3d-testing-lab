@@ -132,8 +132,8 @@ function TradingFloor() {
       {/* water cooler */}
       <Box position={[-5.9, 0.55, -8.9]} size={[0.38, 1.1, 0.38]} color="#e9ecec" />
       <Cyl position={[-5.9, 1.3, -8.9]} r={0.15} h={0.3} color="#9ccfe0" seg={14} />
-      {/* Account overview is mounted on the clear center segment of the spine wall, facing the trading floor. */}
-      <group position={[3.89, 1.9, 0.35]} rotation={[0, -H, 0]}>
+      {/* Account overview is wall-mounted behind the central workstation row; this wall bay replaces one window and stays clear of the meeting room. */}
+      <group position={[-7.8, 1.9, -9.18]}>
         <Box position={[0, 0, -0.055]} size={[2.65, 1.5, 0.14]} mat={M.dark} />
         <Box position={[0, 0, -0.018]} size={[2.55, 1.4, 0.025]} color="#263238" cast={false} />
         <PortfolioWallScreen position={[0, 0, 0.02]} />
@@ -242,8 +242,8 @@ function MediaRoom() {
     <group>
       <group position={[8.6, 1.35, -4.77]}>
         <Interactive
-          id="tv" label="TV ruang media" hint={ui.tv.on ? `mode ${names[ui.tv.mode]} — klik untuk mati` : "klik untuk nyalakan"}
-          onActivate={() => api.setUI((u) => ({ ...u, tv: { ...u.tv, on: !u.tv.on } }))}
+          id="tv" label="TV ruang media" hint={ui.tv.on ? "klik untuk membuka remote media" : "TV mati — klik untuk menyalakan"}
+          onActivate={() => api.setUI((u) => ({ ...u, tv: { ...u.tv, on: true } }))}
           box={{ size: [1.95, 1.12, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.9, 1.08, 0.06]} mat={M.dark} cast={false} />
