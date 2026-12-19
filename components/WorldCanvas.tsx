@@ -3,10 +3,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Vector3 } from "three";
+import { MOUSE, TOUCH, Vector3 } from "three";
 import type { AmbientLight, DirectionalLight, HemisphereLight } from "three";
 import { WorldCtx, createSim, initialUI } from "./world/context";
-import type { Sel, Sim, UIState, WorldApi } from "./world/context";
+import type { PortfolioSnapshot, Sel, Sim, UIState, WorldApi } from "./world/context";
 import { ROOMS } from "./world/layout";
 import type { AgentId, RoomId } from "./world/layout";
 import { createScreens, updateScreens } from "./world/screens";
@@ -29,15 +29,22 @@ function Rig({ focus, sim }: { focus: Focus; sim: Sim }) {
     c.target.set(0, 0.6, 0);
     c.enableDamping = true;
     c.dampingFactor = 0.085;
-    c.minDistance = 5;
-    c.maxDistance = 42;
+    c.minDistance = 3.8;
+    c.maxDistance = 48;
     c.minPolarAngle = 0.12;
     c.maxPolarAngle = Math.PI / 2 - 0.05; // kamera tidak pernah masuk ke bawah lantai
-    c.rotateSpeed = 0.9;
-    c.zoomSpeed = 1.15;
+    c.enableRotate = true;
+    c.enableZoom = true;
     c.enablePan = true;
+    c.rotateSpeed = 0.78;
+    c.zoomSpeed = 1.12;
+    c.panSpeed = 0.82;
     c.screenSpacePanning = true;
-    c.panSpeed = 1.0;
+    c.mouseButtons.LEFT = MOUSE.ROTATE;
+    c.mouseButtons.MIDDLE = MOUSE.DOLLY;
+    c.mouseButtons.RIGHT = MOUSE.PAN;
+    c.touches.ONE = TOUCH.ROTATE;
+    c.touches.TWO = TOUCH.DOLLY_PAN;
     ctl.current = c;
     return () => { c.dispose(); ctl.current = null; };
   }, [camera, gl]);
@@ -169,6 +176,31 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
   const [hoverText, setHover] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus>({ type: "all" });
   const [info, setInfo] = useState<{ room: string; act: string } | null>(null);
+  const [portfolio, setPortfolio] = useState<PortfolioSnapshot | null>(null);
+  const [portfolioError, setPortfolioError] = useState<string | null>("Menghubungkan ke Golden Break Capital…");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaDraft, setMediaDraft] = useState("");
+  const [mediaMessage, setMediaMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/portfolio", { cache: "no-store" });
+        const payload = await response.json() as { item?: PortfolioSnapshot | null; error?: string };
+        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        if (!active) return;
+        setPortfolio(payload.item ?? null);
+        setPortfolioError(payload.item ? null : (payload.error || "Data akun belum tersedia."));
+      } catch (error) {
+        if (!active) return;
+        setPortfolioError(error instanceof Error ? error.message : "Koneksi portfolio gagal.");
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
 
   useEffect(() => {
     if (focusAgent) { setFocus({ type: "agent", id: focusAgent }); setSel({ kind: "agent", id: focusAgent }); }
@@ -191,7 +223,10 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
   }, [onSelect]);
   const pickRoom = useCallback((id: RoomId) => { setFocus({ type: "room", id }); setSel({ kind: "room", id }); }, []);
 
-  const api = useMemo<WorldApi>(() => ({ ui, setUI, sim, sel, setSel, hover: setHover, selectAgent, pickRoom }), [ui, sim, sel, selectAgent, pickRoom]);
+  const api = useMemo<WorldApi>(() => ({
+    ui, setUI, sim, sel, setSel, hover: setHover, selectAgent, pickRoom,
+    portfolio, portfolioError, mediaUrl,
+  }), [ui, sim, sel, selectAgent, pickRoom, portfolio, portfolioError, mediaUrl]);
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
@@ -201,6 +236,30 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
       >
         <Scene api={api} focus={focus} />
       </Canvas>
+      {sel?.kind === "object" && sel.id === "tv" && (
+        <div style={{ position: "absolute", zIndex: 20, right: 16, top: 74, width: "min(360px, calc(100% - 32px))", padding: 14, borderRadius: 14, background: "rgba(17,24,29,.96)", border: "1px solid rgba(214,162,76,.38)", color: "#f2f5f3", boxShadow: "0 16px 40px rgba(0,0,0,.28)", fontFamily: "DM Sans, sans-serif" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+            <strong style={{ fontSize: 12 }}>MEDIA TV · REMOTE</strong>
+            <button type="button" onClick={() => { setMediaUrl(""); setMediaMessage("Layar dihentikan."); }} style={{ border: 0, background: "transparent", color: "#d9a24f", cursor: "pointer", fontSize: 11 }}>Stop</button>
+          </div>
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const value = mediaDraft.trim();
+            try {
+              const parsed = new URL(value);
+              if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("URL tidak diizinkan");
+              setMediaUrl(value);
+              setMediaMessage("Sumber dikirim ke TV. Tekan play bila diminta.");
+            } catch {
+              setMediaMessage("Masukkan URL YouTube atau URL stream IPTV yang valid.");
+            }
+          }} style={{ display: "flex", gap: 7 }}>
+            <input aria-label="URL YouTube atau IPTV" value={mediaDraft} onChange={(event) => setMediaDraft(event.target.value)} placeholder="YouTube / IPTV .m3u8 URL" style={{ minWidth: 0, flex: 1, padding: "10px 11px", borderRadius: 8, border: "1px solid rgba(255,255,255,.14)", color: "#f2f5f3", background: "#0c1216", fontSize: 11 }} />
+            <button type="submit" style={{ padding: "0 13px", border: 0, borderRadius: 8, background: "#d9a24f", color: "#1a2023", fontWeight: 700, fontSize: 11 }}>Play</button>
+          </form>
+          <p style={{ margin: "8px 0 0", color: "#aebbb7", fontSize: 10, lineHeight: 1.5 }}>{mediaMessage || "YouTube dan HLS/IPTV M3U8. Stream pribadi memerlukan akses yang sah."}</p>
+        </div>
+      )}
       {showHud && (
         <Hud
           ui={ui} setUI={setUI} sel={sel} clearSel={() => setSel(null)} hoverText={hoverText} focus={focus} info={info}

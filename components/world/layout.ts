@@ -85,6 +85,7 @@ export const DOORS: DoorDef[] = [
   { id: "media",    label: "Pintu ruang media",  node: "door_media",    center: [4, -2.3],    hinge: [4, -2.8],    w: 1.1, closedYaw: -H, openYaw: -0.15 },
   { id: "pantry",   label: "Pintu pantry",       node: "door_pantry",   center: [4, 3.0],     hinge: [4, 2.5],     w: 1.1, closedYaw: -H, openYaw: -0.15 },
   { id: "restroom", label: "Pintu toilet",       node: "door_restroom", center: [4, 7.7],     hinge: [4, 7.2],     w: 1.1, closedYaw: -H, openYaw: -0.15 },
+  { id: "server",   label: "Pintu ruang server", node: "door_server",   center: [10, 5.7],     hinge: [9.45, 5.7],  w: 1.1, closedYaw: 0, openYaw: -1.45 },
 ];
 export const DOOR_BY_NODE: Record<string, DoorDef> = Object.fromEntries(DOORS.map((d) => [d.node, d]));
 
@@ -109,7 +110,7 @@ export const NODES: Record<string, V2> = {
   // pantry
   DI: [5.0, 3.0], DA: [6.2, 1.7], DB: [6.2, 5.3], DA1: [7.6, 1.7], DA2: [9.2, 1.7], DA3: [11.2, 1.7], DB1: [7.6, 5.3], DB2: [9.2, 5.3],
   // restroom
-  RI: [5.0, 7.7],
+  RI: [5.0, 7.7], SV0: [10.1, 7.1], SV1: [10.1, 8.45],
 };
 for (const d of DOORS) NODES[d.node] = d.center;
 
@@ -124,6 +125,7 @@ export const EDGES: [string, string][] = [
   ["E2", "door_media"], ["door_media", "MI2"], ["MI2", "MJ"], ["MJ", "MS1"], ["MS1", "MS2"],
   ["E4", "door_pantry"], ["door_pantry", "DI"], ["DI", "DA"], ["DI", "DB"], ["DA", "DA1"], ["DA1", "DA2"], ["DA2", "DA3"], ["DB", "DB1"], ["DB1", "DB2"],
   ["E6", "door_restroom"], ["door_restroom", "RI"],
+  ["DB2", "door_server"], ["door_server", "SV0"], ["SV0", "SV1"],
 ];
 
 /* ───────────── Spot aktivitas ───────────── */

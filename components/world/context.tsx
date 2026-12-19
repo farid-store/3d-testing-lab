@@ -12,6 +12,17 @@ export type Sel =
   | { kind: "agent"; id: AgentId }
   | null;
 
+export interface PortfolioSnapshot {
+  label: string; broker: string; currency: string;
+  connectionStatus: "LIVE" | "STALE" | "OFFLINE";
+  lastUpdatedMs: number | null; ageSec: number | null;
+  balance: number; equity: number; floatingProfitUsd: number;
+  openPositionsCount: number; dailyLossPct: number; dailyLossLimitPct: number;
+  overallLossPct: number; overallLossLimitPct: number;
+  guardStatus: "SAFE" | "GUARD_ACTIVE" | "LOCKOUT" | "NEWS_BLACKOUT";
+  eaEnabled: boolean; eaVersion: string;
+}
+
 export interface UIState {
   tv: { on: boolean; mode: number };
   disp: { on: boolean; mode: number };
@@ -66,6 +77,9 @@ export interface WorldApi {
   hover: (text: string | null) => void;
   selectAgent: (id: AgentId) => void;
   pickRoom: (id: RoomId) => void;
+  portfolio: PortfolioSnapshot | null;
+  portfolioError: string | null;
+  mediaUrl: string;
 }
 
 export const WorldCtx = createContext<WorldApi | null>(null);
