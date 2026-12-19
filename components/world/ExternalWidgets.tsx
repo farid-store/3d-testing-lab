@@ -136,7 +136,7 @@ export function MediaScreen({ position }: { position: [number, number, number] }
   const [playbackMessage, setPlaybackMessage] = useState("");
 
   const sources = (() => {
-    if (!mediaUrl) return { youtube: "", bili: "", soundcloud: false };
+    if (!mediaUrl) return { youtube: "", bili: "", soundcloud: false, directFile: false };
     try {
       const url = new URL(mediaUrl);
       const host = url.hostname.replace(/^www\./, "").toLowerCase();
@@ -149,13 +149,15 @@ export function MediaScreen({ position }: { position: [number, number, number] }
       const bili = host === "bilibili.com" || host.endsWith(".bilibili.com")
         ? url.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/i)?.[1] || ""
         : "";
+      const directFile = /\.(?:mp4|m4v|webm|mov|mp3|m4a|aac|ogg|wav)$/i.test(url.pathname);
       return {
         youtube,
         bili,
         soundcloud: host === "soundcloud.com" || host.endsWith(".soundcloud.com"),
+        directFile,
       };
     } catch {
-      return { youtube: "", bili: "", soundcloud: false };
+      return { youtube: "", bili: "", soundcloud: false, directFile: false };
     }
   })();
 
@@ -193,7 +195,7 @@ export function MediaScreen({ position }: { position: [number, number, number] }
       el.volume = 1;
       el.preload = "auto";
 
-      if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      if (el.canPlayType("application/vnd.apple.mpegurl") || sources.directFile) {
         el.src = proxy;
         el.load();
         return;
