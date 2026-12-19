@@ -4,30 +4,6 @@ import { Html } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import { useWorld } from "./context";
 
-const loaded = new Map<string, Promise<void>>();
-function loadWidget(src: string) {
-  if (loaded.has(src)) return loaded.get(src)!;
-  const promise = new Promise<void>((resolve, reject) => {
-    const expected = new URL(src, document.baseURI).href;
-    const existing = Array.from(document.scripts).find((script) => script.src === expected) as HTMLScriptElement | undefined;
-    if (existing?.dataset.loaded === "true") return resolve();
-    const tag = existing || document.createElement("script");
-    tag.type = "module";
-    tag.src = src;
-    const onLoad = () => {
-      tag.dataset.loaded = "true";
-      resolve();
-    };
-    const onError = () => reject(new Error("TradingView widget gagal dimuat."));
-    tag.addEventListener("load", onLoad, { once: true });
-    tag.addEventListener("error", onError, { once: true });
-    if (!existing) document.head.appendChild(tag);
-  });
-  loaded.set(src, promise);
-  void promise.catch(() => loaded.delete(src));
-  return promise;
-}
-
 export function TradingViewEmbed({ attributes, position, width, height, distanceFactor = 1 }: {
   element: "tv-advanced-chart" | "tv-economic-calendar";
   script: string;
@@ -37,41 +13,89 @@ export function TradingViewEmbed({ attributes, position, width, height, distance
   height: number;
   distanceFactor?: number;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const symbol = attributes.symbol || "OANDA:XAUUSD";
   const interval = attributes.interval || "15";
-  const params = new URLSearchParams({
-    symbol,
-    interval,
-    timezone: attributes.timezone || "Asia/Jakarta",
-    theme: attributes.theme || "dark",
-    style: "1",
-    locale: attributes.locale || "en",
-    allow_symbol_change: "false",
-    saveimage: "0",
-    hide_side_toolbar: "true",
-    withdateranges: "true",
-    details: "false",
-    hotlist: "false",
-    calendar: "false",
-    hideideas: "true",
-    studies: "[]",
-  });
-  const src = "https://www.tradingview.com/widgetembed/?" + params.toString();
+  const timezone = attributes.timezone || "Asia/Jakarta";
+  const theme = attributes.theme || "dark";
+  const locale = attributes.locale || "en";
+
+  useEffect(() => {
+    const host = containerRef.current;
+    if (!host) return;
+
+    host.replaceChildren();
+
+    const root = document.createElement("div");
+    root.className = "tradingview-widget-container";
+    root.style.cssText = "width:100%;height:100%;overflow:hidden;background:#0b1216;";
+
+    const widget = document.createElement("div");
+    widget.className = "tradingview-widget-container__widget";
+    widget.style.cssText = "width:100%;height:calc(100% - 18px);";
+
+    const attribution = document.createElement("div");
+    attribution.className = "tradingview-widget-copyright";
+    attribution.style.cssText = "height:18px;line-height:18px;overflow:hidden;text-align:right;white-space:nowrap;font:10px Arial,sans-serif;color:#8b999c;background:#0b1216;";
+    const link = document.createElement("a");
+    link.href = "https://www.tradingview.com/symbols/" + encodeURIComponent(symbol.replace(/:/g, "-")) + "/";
+    link.target = "_blank";
+    link.rel = "noopener nofollow";
+    link.style.color = "#8b999c";
+    link.textContent = symbol + " chart";
+    attribution.append(link, document.createTextNode(" by TradingView"));
+
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.async = true;
+    script.textContent = JSON.stringify({
+      autosize: true,
+      symbol,
+      interval,
+      timezone,
+      theme,
+      style: "1",
+      locale,
+      allow_symbol_change: false,
+      calendar: false,
+      details: false,
+      hide_side_toolbar: true,
+      hide_top_toolbar: false,
+      hotlist: false,
+      save_image: false,
+      withdateranges: true,
+      support_host: "https://www.tradingview.com",
+    });
+    script.onerror = () => {
+      if (!host.isConnected) return;
+      widget.textContent = "TradingView gagal dimuat. Periksa koneksi atau pemblokir konten.";
+      widget.style.cssText += "display:grid;place-items:center;color:#d2a65f;font:12px Arial,sans-serif;";
+    };
+
+    root.append(widget, attribution, script);
+    host.replaceChildren(root);
+
+    return () => {
+      host.replaceChildren();
+    };
+  }, [symbol, interval, timezone, theme, locale]);
 
   return (
     <Html transform occlude position={position} distanceFactor={distanceFactor} zIndexRange={[40, 0]}>
-      <div style={{ width, height, minWidth: 0, minHeight: 0, overflow: "hidden", background: "#0b1216", borderRadius: 2, pointerEvents: "auto" }}>
-        <iframe
-          title={`TradingView ${symbol}`}
-          src={src}
-          width={width}
-          height={height}
-          loading="lazy"
-          referrerPolicy="origin"
-          style={{ display: "block", width: "100%", height: "100%", border: 0, background: "#0b1216" }}
-          allow="fullscreen"
-        />
-      </div>
+      <div
+        ref={containerRef}
+        style={{
+          width,
+          height,
+          minWidth: 0,
+          minHeight: 0,
+          overflow: "hidden",
+          background: "#0b1216",
+          borderRadius: 2,
+          pointerEvents: "auto",
+        }}
+      />
     </Html>
   );
 }
@@ -257,7 +281,7 @@ export function MediaScreen({ position }: { position: [number, number, number] }
 
   return (
     <Html transform occlude position={position} distanceFactor={1} zIndexRange={[40, 0]}>
-      <div style={{ width: 190, height: 108, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: ui.tv.on && mediaUrl ? "auto" : "none" }}>
+      <div style={{ width: 760, height: 432, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: ui.tv.on && mediaUrl ? "auto" : "none" }}>
         {!ui.tv.on
           ? <div style={{ width: "100%", height: "100%", background: "#030608" }} />
           : embed
