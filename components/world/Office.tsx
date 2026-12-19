@@ -156,7 +156,9 @@ function TradingFloor() {
       <group position={[-7.8, 1.55, -9.18]}>
         <Box position={[0, 0, -0.055]} size={[2.65, 1.5, 0.14]} mat={M.dark} />
         <Box position={[0, 0, -0.018]} size={[2.55, 1.4, 0.025]} color="#263238" cast={false} />
-        <PortfolioWallScreen position={[0, 0, 0.02]} />
+        <CssScreen worldW={2.48} worldH={1.36} px={[1000, 549]} content={null} portal={<PortfolioWallScreen />}>
+          <mesh material={M.screenOff}><planeGeometry args={[2.48, 1.36]} /></mesh>
+        </CssScreen>
       </group>
     </group>
   );

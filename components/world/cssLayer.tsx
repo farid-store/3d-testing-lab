@@ -6,6 +6,7 @@
 // tetap tertutup objek 3D yang ada di depannya.
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { DoubleSide, NoBlending, Quaternion, Scene, Vector3 } from "three";
@@ -68,7 +69,7 @@ function mount(el: HTMLElement, c: Content) {
   } else if (c.kind === "chart") {
     widget(el, "advanced-chart", {
       autosize: true, symbol: c.symbol, interval: c.interval, timezone: "Asia/Jakarta", theme: "dark", style: "1", locale: "en",
-      hide_side_toolbar: true, allow_symbol_change: false, save_image: false, calendar: false, hide_volume: true,
+      hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, allow_symbol_change: false, save_image: false, calendar: false, hide_volume: true,
       support_host: "https://www.tradingview.com",
     });
   } else {
@@ -86,8 +87,8 @@ const tmpQ = new Quaternion();
  * Permukaan layar di dunia 3D. `children` = tampilan cadangan (tekstur) saat belum live.
  * `near`: jarak kamera (m) di bawah mana konten live dimuat; kosong = selalu live.
  */
-export function CssScreen({ worldW, worldH, px, content, near, children }: {
-  worldW: number; worldH: number; px: [number, number]; content: Content | null; near?: number; children?: ReactNode;
+export function CssScreen({ worldW, worldH, px, content, near, children, portal }: {
+  worldW: number; worldH: number; px: [number, number]; content: Content | null; near?: number; children?: ReactNode; portal?: ReactNode;
 }) {
   const scene = useContext(SceneCtx);
   const camera = useThree((s) => s.camera);
@@ -124,13 +125,13 @@ export function CssScreen({ worldW, worldH, px, content, near, children }: {
     s.t = 0.25;
     const c = contentRef.current;
     const dist = camera.position.distanceTo(obj.position);
-    const want = !!c && (near == null || dist < (s.key ? near * 1.15 : near));
-    const key = want && c ? c.key : "";
+    const want = (portal != null || !!c) && (near == null || dist < (s.key ? near * 1.2 : near));
+    const key = want ? (portal != null ? "react-portal" : c ? `${c.kind}:${c.key}` : "") : "";
     if (key !== s.key) {
-      if (want && c) {
-        if (!el.isConnected) return; // belum dipasang renderer CSS: coba lagi tick berikutnya
+      if (want && c && portal == null) {
+        if (!el.isConnected) return;
         mount(el, c);
-      } else el.innerHTML = "";
+      } else if (!want && portal == null) el.innerHTML = "";
       s.key = key;
     }
     const live = s.key !== "";
@@ -140,6 +141,8 @@ export function CssScreen({ worldW, worldH, px, content, near, children }: {
   });
 
   return (
+    <>
+    {portal != null ? createPortal(portal, el) : null}
     <group ref={grp}>
       <mesh ref={hole} visible={false}>
         <planeGeometry args={[worldW, worldH]} />
@@ -147,5 +150,6 @@ export function CssScreen({ worldW, worldH, px, content, near, children }: {
       </mesh>
       <group ref={fb}>{children}</group>
     </group>
+    </>
   );
 }

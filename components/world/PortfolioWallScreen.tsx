@@ -1,9 +1,8 @@
 "use client";
 
-import { Html } from "@react-three/drei";
 import { useWorld } from "./context";
 
-export function PortfolioWallScreen({ position }: { position: [number,number,number] }) {
+export function PortfolioWallScreen() {
   const {portfolio,portfolioError}=useWorld();
   const money=(v:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:portfolio?.currency||"USD",maximumFractionDigits:2}).format(v||0);
   const pct=(v:number)=>`${Number(v||0).toFixed(2)}%`;
@@ -11,8 +10,7 @@ export function PortfolioWallScreen({ position }: { position: [number,number,num
   const tile={background:"rgba(255,255,255,.055)",border:"1px solid rgba(255,255,255,.09)",borderRadius:10,padding:"15px 18px"};
   const small={color:"#94a6a3",fontSize:10,letterSpacing:".12em",textTransform:"uppercase" as const};
   const big={color:"#f5f7f4",fontSize:26,fontWeight:700,fontFamily:"Manrope,sans-serif"};
-  return <Html transform occlude position={position} distanceFactor={1.02} zIndexRange={[40,0]}>
-    <div style={{width:1000,height:549,padding:22,boxSizing:"border-box",position:"relative",overflow:"hidden",color:"#f4f5f1",borderRadius:10,border:"2px solid #405159",background:"linear-gradient(135deg,#101b20,#0b1115 60%,#14221e)",fontFamily:"DM Sans,sans-serif",pointerEvents:"none"}}>
+  return <div style={{width:"100%",height:"100%",padding:22,boxSizing:"border-box",position:"relative",overflow:"hidden",color:"#f4f5f1",borderRadius:10,border:"2px solid #405159",background:"linear-gradient(135deg,#101b20,#0b1115 60%,#14221e)",fontFamily:"DM Sans,sans-serif",pointerEvents:"auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:15}}>
         <div><div style={{color:"#d9a24f",fontSize:11,fontWeight:800,letterSpacing:".18em"}}>GOLDEN BREAK CAPITAL</div><div style={{fontSize:19,fontWeight:700,marginTop:4}}>{portfolio?.label||"ACCOUNT OVERVIEW"}</div><div style={{color:"#93a29f",fontSize:10}}>{portfolio?`${portfolio.broker} · ${portfolio.currency}`:"MT5 account monitor"}</div></div>
         <div style={{color:live?"#58d5a1":portfolio?.connectionStatus==="STALE"?"#efc06c":"#ee8585",fontSize:12,fontWeight:800}}>● {portfolio?.connectionStatus||"OFFLINE"}</div>
@@ -35,5 +33,5 @@ export function PortfolioWallScreen({ position }: { position: [number,number,num
       </>:<div style={{height:400,display:"grid",placeItems:"center",textAlign:"center",color:"#92a5a2"}}><div><b style={{color:"#d9a24f",fontSize:23}}>ACCOUNT FEED UNAVAILABLE</b><p style={{marginTop:12,fontSize:13}}>{portfolioError||"Menunggu data Golden Break Capital."}</p><p style={{fontSize:10,marginTop:7}}>Tidak ada angka akun simulasi yang ditampilkan.</p></div></div>}
       <div style={{position:"absolute",bottom:9,right:17,color:"#647775",fontSize:8,letterSpacing:".16em"}}>GBC · PORTFOLIO SUMMARY</div>
     </div>
-  </Html>;
+  </div>;
 }
