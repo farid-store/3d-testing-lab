@@ -1,0 +1,56 @@
+name: Import modular 3D office source
+on:
+  push:
+    branches:
+      - integration/office-source-import
+    paths:
+      - '.staging/**'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/office-source-import
+          persist-credentials: true
+      - name: Restore and integrate source package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .staging/part-* > /tmp/office-source.zip.b64
+          base64 --decode /tmp/office-source.zip.b64 > /tmp/office-source.zip
+          unzip -q /tmp/office-source.zip -d /tmp/office-source
+          cp /tmp/office-source/golden-break-3d-office/components/WorldCanvas.tsx components/WorldCanvas.tsx
+          mkdir -p components/world docs
+          cp -a /tmp/office-source/golden-break-3d-office/components/world/. components/world/
+          cp /tmp/office-source/golden-break-3d-office/INTEGRATION_NOTES.md docs/3d-office-integration.md
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('app/page.tsx')
+          source = path.read_text()
+          old = '<WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={selectAgent} />'
+          new = '<WorldCanvas focusAgent={activeAgent?.id ?? null} onSelect={selectAgent} showHud={false} />'
+          if old not in source:
+              raise SystemExit('Expected WorldCanvas mount was not found; refusing to patch page.tsx.')
+          path.write_text(source.replace(old, new, 1))
+          PY
+          rm -rf .staging
+          git add components/WorldCanvas.tsx components/world docs/3d-office-integration.md app/page.tsx
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'feat: integrate modular 3D office world'
+          git push origin HEAD:integration/office-source-import
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
