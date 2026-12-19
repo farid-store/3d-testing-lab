@@ -48,6 +48,15 @@ export default function HomePage() {
           ))}
         </aside>
 
+        <div className="workspace-dock" aria-label="Pilih workspace">
+          {agents.map((agent) => (
+            <button key={agent.id} className={`workspace-dock-item ${activeAgent?.id === agent.id ? "selected" : ""}`} onClick={() => selectAgent(agent.id)} aria-label={agent.name} title={agent.name}>
+              <span className="workspace-dock-orb" style={{ "--orb": agent.color } as React.CSSProperties}><i /><i /></span>
+              <small>{agent.short}</small>
+            </button>
+          ))}
+        </div>
+
         {activeAgent && panelOpen && (
           <aside className="detail-panel" aria-live="polite">
             <button className="detail-close" onClick={() => setActiveAgent(null)} aria-label="Close agent panel">×</button>
