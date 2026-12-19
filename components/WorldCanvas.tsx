@@ -104,7 +104,7 @@ function WorkstationPair({ position, agentId, onSelect, tint }: {
   return <group position={position} onClick={(e)=>{e.stopPropagation();onSelect(agentId);}}>
     <Box position={[0,.78,0]} size={[4.15,.14,1.05]} color="#b98c61" roughness={.62}/>
     <Box position={[0,.38,0]} size={[.12,.72,.82]} color="#e7dfd2" />
-    {[-1.18,1.18].map((x)=> <group key={x} position={[x,0,0]}>
+    {[-1.18,1.18].map((x)=> <group key={x} position={[x,0,0]} rotation={[0, x < 0 ? -Math.PI/2 : Math.PI/2, 0]}>
       <Box position={[0,1.28,-.25]} size={[.72,.48,.08]} color="#35434a" roughness={.36} metalness={.18}/>
       <Box position={[0,1.28,-.202]} size={[.61,.35,.012]} color="#8bbbc3" roughness={.28} metalness={.12}/>
       <Box position={[0,1.02,-.24]} size={[.09,.12,.1]} color="#64777a" metalness={.3}/>
