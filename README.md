@@ -29,6 +29,7 @@ npm start
 ```
 
 ## Documentation
+- [Dokumentasi teknis lengkap / handoff Claude](./DOKUMENTASI.md)
 - [Project scope](./PROJECT-SCOPE.md)
 - [Design system](./DESIGN-SYSTEM.md)
 - [Architecture](./ARCHITECTURE.md)
