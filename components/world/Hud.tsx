@@ -52,7 +52,7 @@ export function parseYouTubeId(text: string): string | null {
   } catch { return null; }
 }
 
-function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UIState) => UIState) => void; onFocus: () => void }) {
+export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UIState) => UIState) => void; onFocus: () => void }) {
   const [q, setQ] = useState("");
   const [live, setLive] = useState(false);
   const [items, setItems] = useState<YtItem[]>([]);

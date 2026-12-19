@@ -12,7 +12,7 @@ import type { AgentId, RoomId } from "./world/layout";
 import { createScreens, updateScreens } from "./world/screens";
 import { Office } from "./world/Office";
 import { Characters } from "./world/Characters";
-import { Hud } from "./world/Hud";
+import { Hud, TvPanel } from "./world/Hud";
 import { CssBridge } from "./world/cssLayer";
 import { screenView } from "./world/markets";
 import type { Focus } from "./world/Hud";
@@ -264,6 +264,58 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
           onExitScreen={exitScreen}
           onOpenTv={() => { setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); setFocus({ type: "room", id: "media" }); setSel({ kind: "object", id: "tv" }); }}
         />
+      )}
+      {!showHud && (
+        <>
+          <button
+            type="button"
+            aria-label="Buka YouTube TV"
+            onClick={() => {
+              setUI((u) => ({ ...u, tv: { ...u.tv, on: true } }));
+              setFocus({ type: "room", id: "media" });
+              setSel({ kind: "object", id: "tv" });
+            }}
+            style={{
+              position: "absolute", top: 72, right: 18, zIndex: 12,
+              display: "inline-flex", alignItems: "center", gap: 8,
+              padding: "10px 14px", border: "1px solid rgba(255,255,255,.82)",
+              borderRadius: 11, background: "rgba(39,49,54,.96)", color: "#fff",
+              boxShadow: "0 7px 20px rgba(37,57,53,.18)",
+              fontSize: 12, fontWeight: 700, cursor: "pointer",
+            }}
+          >
+            <span style={{ color: "#f1a33d", fontSize: 13 }}>▶</span>
+            YouTube TV
+          </button>
+          {sel?.kind === "object" && sel.id === "tv" && (
+            <div
+              style={{
+                position: "absolute", top: 122, right: 18, zIndex: 13,
+                width: 350, maxWidth: "calc(100% - 36px)",
+                maxHeight: "calc(100% - 142px)", overflowY: "auto",
+                padding: 14, border: "1px solid rgba(31,42,46,.12)",
+                borderRadius: 12, background: "rgba(250,248,242,.97)",
+                color: "#1f2a2e", boxShadow: "0 8px 28px rgba(31,42,46,.2)",
+                fontFamily: "inherit", fontSize: 12,
+              }}
+            >
+              <button
+                type="button"
+                aria-label="Tutup YouTube TV"
+                onClick={() => setSel(null)}
+                style={{
+                  position: "absolute", top: 7, right: 8, zIndex: 1,
+                  width: 27, height: 27, border: "1px solid rgba(31,42,46,.16)",
+                  borderRadius: 7, background: "rgba(255,255,255,.8)",
+                  color: "#1f2a2e", fontSize: 18, lineHeight: 1, cursor: "pointer",
+                }}
+              >
+                ×
+              </button>
+              <TvPanel ui={ui} setUI={setUI} onFocus={() => focusScreen("tv")} />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
