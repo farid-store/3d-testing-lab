@@ -24,7 +24,12 @@ export const TICKER_SYMBOLS = PAIRS.map((p) => ({ proName: p.symbol, title: p.la
 
 export function defaultCfg(monId: string) {
   const [r, s] = monId.split("_");
-  const p = PAIRS[(Number(r) * 2 + (s === "a" ? 0 : 1)) % PAIRS.length];
+  // Urutan fisik dihitung dari pintu utama (+Z): baris terdekat dahulu,
+  // lalu monitor yang menghadap pintu (b), kemudian sisi sebaliknya (a).
+  const rowFromEntrance = ROW_Z.length - 1 - Number(r);
+  const sideFromEntrance = s === "b" ? 0 : 1;
+  const pairIndex = rowFromEntrance * 2 + sideFromEntrance;
+  const p = PAIRS[pairIndex % PAIRS.length];
   return { symbol: p.symbol, interval: DEFAULT_INTERVAL };
 }
 export function pairLabel(symbol: string) {
