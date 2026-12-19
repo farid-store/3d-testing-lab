@@ -2,6 +2,7 @@ name: Validate 3D office enhancements
 on:
   push:
     branches:
+      - main
       - feature/office-live-screens-camera
   workflow_dispatch:
 permissions:
