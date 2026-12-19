@@ -6,7 +6,7 @@
 // tetap tertutup objek 3D yang ada di depannya.
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot, type Root } from "react-dom/client";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { DoubleSide, NoBlending, Quaternion, Scene, Vector3 } from "three";
@@ -105,11 +105,27 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
   const contentRef = useRef(content);
   contentRef.current = content;
 
-  // Portfolio wall hanya berisi tampilan informasi (tanpa interaksi React).
-  // Render sebagai HTML statis agar tidak membuat React root kedua di dalam R3F Canvas.
+  // Render konten React di root DOM terpisah, bukan sebagai child R3F.
+  // Ini menjaga komponen portfolio tetap reaktif tanpa membuat <div> masuk ke THREE namespace.
+  const portalRoot = useRef<Root | null>(null);
+  const portalRef = useRef(portal);
+  portalRef.current = portal;
+
   useEffect(() => {
-    el.innerHTML = portal == null ? "" : renderToStaticMarkup(portal);
-  }, [el, portal]);
+    if (portal == null) return;
+    const root = createRoot(el);
+    portalRoot.current = root;
+    root.render(portalRef.current);
+    return () => {
+      portalRoot.current = null;
+      root.unmount();
+      el.replaceChildren();
+    };
+  }, [el]);
+
+  useEffect(() => {
+    if (portal != null) portalRoot.current?.render(portal);
+  }, [portal]);
 
   useEffect(() => {
     if (!scene) return;
