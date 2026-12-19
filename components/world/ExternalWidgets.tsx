@@ -28,7 +28,7 @@ function loadWidget(src: string) {
   return promise;
 }
 
-export function TradingViewEmbed({ element, script, attributes, position, width, height, distanceFactor = 1 }: {
+export function TradingViewEmbed({ attributes, position, width, height, distanceFactor = 1 }: {
   element: "tv-advanced-chart" | "tv-economic-calendar";
   script: string;
   attributes: Record<string, string>;
@@ -37,59 +37,41 @@ export function TradingViewEmbed({ element, script, attributes, position, width,
   height: number;
   distanceFactor?: number;
 }) {
-  const host = useRef<HTMLDivElement>(null);
-  const config = JSON.stringify(attributes);
-
-  useEffect(() => {
-    let active = true;
-    const mount = async () => {
-      try {
-        await loadWidget(script);
-        await customElements.whenDefined(element);
-        if (!active || !host.current) return;
-        const node = document.createElement(element);
-        Object.entries(JSON.parse(config) as Record<string, string>).forEach(([key, value]) => node.setAttribute(key, value));
-        Object.assign(node.style, {
-          display: "block",
-          width: "100%",
-          height: "100%",
-          minWidth: "0",
-          minHeight: "0",
-        });
-        host.current.replaceChildren(node);
-      } catch (error) {
-        if (active && host.current) {
-          host.current.textContent = error instanceof Error ? error.message : "TradingView gagal dimuat.";
-        }
-      }
-    };
-    if (host.current) {
-      host.current.textContent = "Memuat chart…";
-      void mount();
-    }
-    return () => {
-      active = false;
-      host.current?.replaceChildren();
-    };
-  }, [element, script, config]);
+  const symbol = attributes.symbol || "OANDA:XAUUSD";
+  const interval = attributes.interval || "15";
+  const params = new URLSearchParams({
+    symbol,
+    interval,
+    timezone: attributes.timezone || "Asia/Jakarta",
+    theme: attributes.theme || "dark",
+    style: "1",
+    locale: attributes.locale || "en",
+    allow_symbol_change: "false",
+    saveimage: "0",
+    hide_side_toolbar: "true",
+    withdateranges: "true",
+    details: "false",
+    hotlist: "false",
+    calendar: "false",
+    hideideas: "true",
+    studies: "[]",
+  });
+  const src = "https://www.tradingview.com/widgetembed/?" + params.toString();
 
   return (
-    <Html transform occlude={false} position={position} distanceFactor={distanceFactor} zIndexRange={[40, 0]}>
-      <div
-        ref={host}
-        style={{
-          width,
-          height,
-          minWidth: 0,
-          minHeight: 0,
-          overflow: "hidden",
-          background: "#0b1216",
-          borderRadius: 5,
-          pointerEvents: "auto",
-          color: "#8c9a98",
-          font: "11px DM Sans,sans-serif",
-        }}
-      />
+    <Html transform occlude position={position} distanceFactor={distanceFactor} zIndexRange={[40, 0]}>
+      <div style={{ width, height, minWidth: 0, minHeight: 0, overflow: "hidden", background: "#0b1216", borderRadius: 2, pointerEvents: "auto" }}>
+        <iframe
+          title={`TradingView ${symbol}`}
+          src={src}
+          width={width}
+          height={height}
+          loading="lazy"
+          referrerPolicy="origin"
+          style={{ display: "block", width: "100%", height: "100%", border: 0, background: "#0b1216" }}
+          allow="fullscreen"
+        />
+      </div>
     </Html>
   );
 }
@@ -102,7 +84,7 @@ export function PortfolioWallScreen({ position }: { position: [number,number,num
   const tile={background:"rgba(255,255,255,.055)",border:"1px solid rgba(255,255,255,.09)",borderRadius:10,padding:"15px 18px"};
   const small={color:"#94a6a3",fontSize:10,letterSpacing:".12em",textTransform:"uppercase" as const};
   const big={color:"#f5f7f4",fontSize:26,fontWeight:700,fontFamily:"Manrope,sans-serif"};
-  return <Html transform occlude={false} position={position} distanceFactor={1.02} zIndexRange={[40,0]}>
+  return <Html transform occlude position={position} distanceFactor={1.02} zIndexRange={[40,0]}>
     <div style={{width:1000,height:549,padding:22,boxSizing:"border-box",position:"relative",overflow:"hidden",color:"#f4f5f1",borderRadius:10,border:"2px solid #405159",background:"linear-gradient(135deg,#101b20,#0b1115 60%,#14221e)",fontFamily:"DM Sans,sans-serif",pointerEvents:"none"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:15}}>
         <div><div style={{color:"#d9a24f",fontSize:11,fontWeight:800,letterSpacing:".18em"}}>GOLDEN BREAK CAPITAL</div><div style={{fontSize:19,fontWeight:700,marginTop:4}}>{portfolio?.label||"ACCOUNT OVERVIEW"}</div><div style={{color:"#93a29f",fontSize:10}}>{portfolio?`${portfolio.broker} · ${portfolio.currency}`:"MT5 account monitor"}</div></div>
@@ -274,8 +256,8 @@ export function MediaScreen({ position }: { position: [number, number, number] }
   };
 
   return (
-    <Html transform occlude={false} position={position} distanceFactor={0.95} zIndexRange={[40, 0]}>
-      <div style={{ width: 800, height: 455, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: "auto" }}>
+    <Html transform occlude position={position} distanceFactor={0.95} zIndexRange={[40, 0]}>
+      <div style={{ width: 800, height: 455, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: ui.tv.on && mediaUrl ? "auto" : "none" }}>
         {!ui.tv.on
           ? <div style={{ width: "100%", height: "100%", background: "#030608" }} />
           : embed
