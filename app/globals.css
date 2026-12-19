@@ -26,7 +26,7 @@ button{font:inherit}
 .agent-choice-copy strong{font-size:11px;font-weight:700;white-space:nowrap}
 .agent-choice-copy small{color:#899492;font-size:9px}
 .agent-index{align-self:flex-start;color:#a8b1ad;font-size:8px}
-.detail-panel{position:absolute;z-index:7;top:82px;right:18px;width:min(340px,calc(100% - 36px));max-height:calc(100% - 160px);overflow:auto;padding:22px;border:1px solid rgba(255,255,255,.95);border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 15px 42px rgba(43,67,59,.16);backdrop-filter:blur(16px)}
+.detail-panel{position:absolute;z-index:7;top:82px;right:18px;width:min(310px,calc(100% - 36px));max-height:calc(100dvh - 150px);overflow:auto;padding:18px;border:1px solid rgba(255,255,255,.95);border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 15px 42px rgba(43,67,59,.16);backdrop-filter:blur(16px)}
 .detail-close{position:absolute;right:13px;top:10px;border:0;background:transparent;color:#82908b;font-size:24px;cursor:pointer}
 .detail-kicker{color:#82938b;font-size:8px;font-weight:700;letter-spacing:.13em}
 .detail-heading{display:flex;align-items:center;gap:12px;margin:19px 0 11px}
@@ -102,5 +102,27 @@ button{font:inherit}
  .workspace-dock-orb{width:33px;height:33px}
  .workspace-dock-item{min-width:34px}
  .workspace-dock-item small{font-size:7px}
- .detail-panel{bottom:123px;max-height:calc(100% - 190px)}
+ .detail-panel{bottom:128px;max-height:min(41dvh,340px);padding:13px 14px 12px}
+}
+
+/* Compact agent panel and safe separation from the mobile workspace dock/navigation */
+.detail-panel{scrollbar-width:thin;scrollbar-color:#c8d7ce transparent}
+.detail-heading{margin:12px 0 8px}
+.detail-heading h2{font-size:17px}
+.detail-brief{margin:10px 0;font-size:11px;line-height:1.55}
+.agent-chat{margin-top:10px;padding-top:10px}
+.chat-messages{max-height:112px;padding:8px 0}
+.detail-note{margin-top:9px}
+@media(max-width:760px){
+ .world-nav{bottom:max(9px,env(safe-area-inset-bottom));z-index:9}
+ .workspace-dock{bottom:calc(66px + env(safe-area-inset-bottom));z-index:8}
+ .detail-panel{bottom:calc(124px + env(safe-area-inset-bottom));z-index:7}
+}
+@media(max-width:430px){
+ .detail-panel{bottom:calc(120px + env(safe-area-inset-bottom));max-height:min(40dvh,330px)}
+ .detail-heading{gap:9px;margin:9px 0 7px}
+ .detail-orb{width:34px;height:34px}
+ .detail-heading h2{font-size:15px}
+ .detail-brief{font-size:10px}
+ .chat-messages{max-height:92px}
 }
