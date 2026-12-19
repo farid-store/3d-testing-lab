@@ -177,6 +177,7 @@ export interface HudProps {
   onRelease: () => void;
   onFocusScreen: (id: string) => void;
   onExitScreen: () => void;
+  onOpenTv: () => void;
 }
 
 export function Hud(p: HudProps) {
@@ -242,6 +243,7 @@ export function Hud(p: HudProps) {
       <div style={{ position: "absolute", top: 8, left: 8, right: 8, display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ display: "flex", gap: 6, overflowX: "auto", pointerEvents: "auto", paddingBottom: 2 }}>
           <button style={btn(p.focus.type === "all")} onClick={p.onAll}>Semua</button>
+          <button style={btn(sel?.kind === "object" && sel.id === "tv")} onClick={p.onOpenTv}>▶ YouTube TV</button>
           {NAV.map((id) => <button key={id} style={btn(p.focus.type === "room" && p.focus.id === id)} onClick={() => p.onRoom(id)}>{ROOMS[id].label}</button>)}
         </div>
         <div style={{ display: "flex", gap: 6, pointerEvents: "auto" }}>

@@ -262,6 +262,7 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
           onRelease={() => setFocus({ type: "all" })}
           onFocusScreen={focusScreen}
           onExitScreen={exitScreen}
+          onOpenTv={() => { setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); setFocus({ type: "room", id: "media" }); setSel({ kind: "object", id: "tv" }); }}
         />
       )}
     </div>
