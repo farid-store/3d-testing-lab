@@ -24,25 +24,30 @@ export interface PortfolioSnapshot {
 }
 
 export interface UIState {
-  tv: { on: boolean; mode: number };
+  tv: { on: boolean; mode: number; muted: boolean; video: { id: string; title: string; thumb: string } | null };
   disp: { on: boolean; mode: number };
   coffee: boolean;
   fridge: boolean;
   arcade: Record<string, boolean>;
   /** kunci "row_sisi"; undefined = menyala */
   mon: Record<string, boolean>;
+  /** pair & timeframe per monitor (kunci sama dengan `mon`); kosong = default dari PAIRS */
+  monCfg: Record<string, { symbol: string; interval: string }>;
+  hockey: boolean;
   lights: Record<RoomId, boolean>;
   night: boolean;
   paused: boolean;
 }
 
 export const initialUI: UIState = {
-  tv: { on: true, mode: 0 },
+  tv: { on: true, mode: 0, muted: false, video: null },
   disp: { on: true, mode: 0 },
   coffee: false,
   fridge: false,
   arcade: { arc1: true, arc2: false, arc3: false },
   mon: {},
+  monCfg: {},
+  hockey: false,
   lights: {
     trading: true, meeting: true, lounge: true, reception: true, corridor: true,
     media: true, games: true, pantry: true, restroom: true, server: true,
@@ -77,9 +82,10 @@ export interface WorldApi {
   hover: (text: string | null) => void;
   selectAgent: (id: AgentId) => void;
   pickRoom: (id: RoomId) => void;
+  /** terbang ke layar (tv / ticker / mon_*) dan aktifkan mode interaksi langsung */
+  focusScreen: (id: string) => void;
   portfolio: PortfolioSnapshot | null;
   portfolioError: string | null;
-  mediaUrl: string;
 }
 
 export const WorldCtx = createContext<WorldApi | null>(null);

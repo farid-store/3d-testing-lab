@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Group, Material, PointLight } from "three";
 import { M, basic, labelMat, solid } from "./materials";
+import { CssScreen } from "./cssLayer";
+import { PortfolioWallScreen } from "./PortfolioWallScreen";
 import { useWorld } from "./context";
 import { AGENTS, DESK_X, DOORS, ROW_AGENT, ROW_Z, WALLS, roomAt } from "./layout";
 import type { RoomId } from "./layout";
@@ -12,7 +14,6 @@ import {
   Ball, Blinkers, Box, Cabinet, Chair, Cyl, DiningChair, DoorLeaf, FloorLamp, Interactive, Monitor, Plant, Sofa, Wall,
 } from "./parts";
 import type { V3 } from "./parts";
-import { MediaScreen, PortfolioWallScreen, TradingViewEmbed } from "./ExternalWidgets";
 
 const H = Math.PI / 2;
 
@@ -93,7 +94,7 @@ function BenchRow({ r }: { r: number }) {
         const id = `${r}_${s < 0 ? "a" : "b"}`;
         return (
           <group key={s}>
-            <Monitor position={[0, 0.77, s * 0.3]} yaw={s < 0 ? Math.PI : 0} id={id} />
+            <Monitor position={[0, 0.77, s * 0.3]} yaw={s < 0 ? Math.PI : 0} id={id} pair />
             <Box position={[0, 0.78, s * 0.56]} size={[0.42, 0.018, 0.14]} color="#d7d3c8" cast={false} />
             <Box position={[0.34, 0.782, s * 0.56]} size={[0.065, 0.02, 0.105]} color="#d7d3c8" cast={false} />
             <Cyl position={[-0.9, 0.8, s * 0.4]} r={0.04} h={0.09} color="#f2eee6" seg={10} />
@@ -116,6 +117,21 @@ function BenchRow({ r }: { r: number }) {
   );
 }
 
+function Ticker() {
+  return (
+    <group position={[-7.6, 2.76, -9.235]}>
+      <Box position={[0, 0, -0.02]} size={[6.2, 0.64, 0.04]} mat={M.dark} cast={false} />
+      <Interactive id="ticker" label="Live ticker harga" hint="klik untuk detail & fokus layar" onActivate={() => {}} box={{ size: [6.1, 0.58, 0.08] }}>
+        <CssScreen worldW={6} worldH={0.52} px={[900, 78]} content={{ kind: "ticker", key: "ticker" }}>
+          <mesh material={labelMat("ticker_wait", "Live ticker harga (TradingView)", "memuat…", "#0f171a", "#f3efe4", "#43c595", 900, 78)}>
+            <planeGeometry args={[6, 0.52]} />
+          </mesh>
+        </CssScreen>
+      </Interactive>
+    </group>
+  );
+}
+
 function TradingFloor() {
   return (
     <group>
@@ -132,8 +148,12 @@ function TradingFloor() {
       {/* water cooler */}
       <Box position={[-5.9, 0.55, -8.9]} size={[0.38, 1.1, 0.38]} color="#e9ecec" />
       <Cyl position={[-5.9, 1.3, -8.9]} r={0.15} h={0.3} color="#9ccfe0" seg={14} />
-      {/* Account overview is wall-mounted behind the central workstation row; this wall bay replaces one window and stays clear of the meeting room. */}
-      <group position={[-7.8, 1.9, -9.18]}>
+      {/* wall art */}
+      <Box position={[-2.7, 1.9, -9.25]} size={[1.0, 0.7, 0.04]} color="#2f373d" />
+      <Box position={[-2.7, 1.9, -9.225]} size={[0.9, 0.6, 0.01]} color="#d9b36a" cast={false} />
+      <Ticker />
+      {/* Portfolio overview tetap dipertahankan; posisinya di bawah ticker agar kedua layar tidak bertumpuk. */}
+      <group position={[-7.8, 1.55, -9.18]}>
         <Box position={[0, 0, -0.055]} size={[2.65, 1.5, 0.14]} mat={M.dark} />
         <Box position={[0, 0, -0.018]} size={[2.55, 1.4, 0.025]} color="#263238" cast={false} />
         <PortfolioWallScreen position={[0, 0, 0.02]} />
@@ -168,7 +188,7 @@ function MeetingRoom() {
           box={{ size: [1.75, 1.02, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.7, 0.98, 0.05]} mat={M.dark} cast={false} />
-          {ui.disp.on && <TradingViewEmbed element="tv-economic-calendar" script="https://widgets.tradingview-widget.com/w/en/tv-economic-calendar.js" attributes={{ "color-theme": "dark", "currency-filter": "USD,EUR,GBP,JPY", "importance-filter": "0,1", locale: "en" }} position={[0, 0, 0.03]} width={700} height={404} distanceFactor={0.97} />}
+          <mesh position={[0, 0, 0.0275]} material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
         </Interactive>
       </group>
       <Plant position={[-1.6, 0, -9.0]} scale={0.9} kind={1} />
@@ -237,17 +257,23 @@ function MediaRoom() {
   const api = useWorld();
   const { ui } = api;
   const scr = api.sim.screens!;
-  const names = ["Market Demo", "Briefing", "Ambient"];
   return (
     <group>
       <group position={[8.6, 1.35, -4.77]}>
         <Interactive
-          id="tv" label="TV ruang media" hint={ui.tv.on ? "klik untuk membuka remote media" : "TV mati — klik untuk menyalakan"}
-          onActivate={() => { api.setSel({ kind: "object", id: "tv" }); api.setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); }}
+          id="tv" label="TV ruang media" hint={ui.tv.video && ui.tv.on ? "memutar YouTube — klik untuk cari video lain" : "klik untuk cari & putar YouTube"}
+          onActivate={() => api.setUI((u) => (u.tv.on ? u : { ...u, tv: { ...u.tv, on: true } }))}
           box={{ size: [1.95, 1.12, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.9, 1.08, 0.06]} mat={M.dark} cast={false} />
-          <MediaScreen position={[0, 0, 0.031]} />
+          <group position={[0, 0, 0.0325]}>
+            <CssScreen
+              worldW={1.8} worldH={1.0} px={[1280, 720]}
+              content={ui.tv.on && ui.tv.video ? { kind: "youtube", id: ui.tv.video.id, muted: ui.tv.muted, key: `${ui.tv.video.id}|${ui.tv.muted}` } : null}
+            >
+              <mesh material={scr.tv.mat}><planeGeometry args={[1.8, 1.0]} /></mesh>
+            </CssScreen>
+          </group>
         </Interactive>
       </group>
       <Box position={[8.6, 0.24, -4.62]} size={[2.4, 0.48, 0.4]} mat={M.deskWood} tile={1.0} />
@@ -293,23 +319,49 @@ function Arcade({ x, id, idx, color }: { x: number; id: string; idx: number; col
   );
 }
 
+function Hockey() {
+  const api = useWorld();
+  const on = api.ui.hockey;
+  const puck = useRef<Group>(null), s1 = useRef<Group>(null), s2 = useRef<Group>(null);
+  useFrame((st) => {
+    const t = st.clock.elapsedTime;
+    if (!puck.current || !s1.current || !s2.current) return;
+    if (on) {
+      puck.current.position.set(Math.sin(t * 2.3) * 0.75, 0.84, Math.sin(t * 3.1 + 1) * 0.38);
+      s1.current.position.set(-0.6 + Math.sin(t * 2.3 + 0.5) * 0.15, 0.85, Math.sin(t * 3.1) * 0.32);
+      s2.current.position.set(0.6 + Math.sin(t * 2.3 - 0.5) * 0.15, 0.85, Math.sin(t * 3.1 + 2) * 0.32);
+    } else {
+      puck.current.position.set(0.3, 0.84, 0.1); s1.current.position.set(-0.5, 0.85, 0); s2.current.position.set(0.6, 0.85, -0.2);
+    }
+  });
+  return (
+    <group position={[10.7, 0, -7.1]}>
+      <Interactive
+        id="hockey" label="Meja air hockey" hint={on ? "sedang main — klik untuk berhenti" : "klik untuk mulai main"}
+        onActivate={() => api.setUI((u) => ({ ...u, hockey: !u.hockey }))}
+        box={{ size: [2.05, 0.2, 1.25], pos: [0, 0.82, 0] }}
+      >
+        {[-0.85, 0.85].flatMap((x) => [-0.45, 0.45].map((z) => <Box key={`${x}${z}`} position={[x, 0.36, z]} size={[0.08, 0.72, 0.08]} mat={M.dark} cast={false} />))}
+        <Box position={[0, 0.76, 0]} size={[2.0, 0.1, 1.2]} mat={M.dark} />
+        <Box position={[0, 0.815, 0]} size={[1.84, 0.02, 1.04]} color="#bfe0ec" rough={0.25} cast={false} />
+        {[-0.55, 0.55].map((z) => <Box key={z} position={[0, 0.85, z]} size={[1.96, 0.07, 0.06]} color="#f2eee6" cast={false} />)}
+        {[-0.95, 0.95].map((x) => <Box key={x} position={[x, 0.85, 0]} size={[0.06, 0.07, 1.04]} color="#f2eee6" cast={false} />)}
+        <Box position={[0, 0.827, 0]} size={[0.012, 0.004, 1.0]} color="#d94a4a" cast={false} />
+        <group ref={puck}><Cyl position={[0, 0, 0]} r={0.05} h={0.015} color="#2f373d" seg={14} /></group>
+        <group ref={s1}><Cyl position={[0, 0, 0]} r={0.06} h={0.03} color="#d94a4a" seg={14} /></group>
+        <group ref={s2}><Cyl position={[0, 0, 0]} r={0.06} h={0.03} color="#4a7fd9" seg={14} /></group>
+      </Interactive>
+    </group>
+  );
+}
+
 function GamesRoom() {
   return (
     <group>
       <Arcade x={6.2} id="arc1" idx={0} color="#d9789a" />
       <Arcade x={7.4} id="arc2" idx={1} color="#8271b8" />
       <Arcade x={8.6} id="arc3" idx={2} color="#6a9fbe" />
-      <group position={[10.7, 0, -7.1]}>
-        {[-0.85, 0.85].flatMap((x) => [-0.45, 0.45].map((z) => <Box key={`${x}${z}`} position={[x, 0.36, z]} size={[0.08, 0.72, 0.08]} mat={M.dark} cast={false} />))}
-        <Box position={[0, 0.76, 0]} size={[2.0, 0.1, 1.2]} mat={M.dark} />
-        <Box position={[0, 0.815, 0]} size={[1.84, 0.02, 1.04]} color="#bfe0ec" rough={0.25} cast={false} />
-        {[[0, -0.55, 1.96, 0.06], [0, 0.55, 1.96, 0.06]].map(([x, z, w, d], i) => <Box key={i} position={[x, 0.85, z]} size={[w, 0.07, d]} color="#f2eee6" cast={false} />)}
-        {[-0.95, 0.95].map((x) => <Box key={x} position={[x, 0.85, 0]} size={[0.06, 0.07, 1.04]} color="#f2eee6" cast={false} />)}
-        <Box position={[0, 0.827, 0]} size={[0.012, 0.004, 1.0]} color="#d94a4a" cast={false} />
-        <Cyl position={[0.3, 0.83, 0.1]} r={0.05} h={0.015} color="#2f373d" seg={14} />
-        <Cyl position={[-0.5, 0.84, 0.0]} r={0.06} h={0.03} color="#d94a4a" seg={14} />
-        <Cyl position={[0.6, 0.84, -0.2]} r={0.06} h={0.03} color="#4a7fd9" seg={14} />
-      </group>
+      <Hockey />
       <Ball position={[11.4, 0.28, -5.5]} r={0.5} scale={[1, 0.6, 1]} color="#d9a24f" rough={0.95} />
       <Ball position={[10.5, 0.26, -5.35]} r={0.46} scale={[1, 0.6, 1]} color="#6fa37c" rough={0.95} />
       <Box position={[10.6, 2.1, -9.25]} size={[2.0, 0.5, 0.04]} color="#1f2a2e" cast={false} />
@@ -457,23 +509,23 @@ function ServerRoom() {
   const leds = [];
   for (let rack = 0; rack < 2; rack++)
     for (let row = 0; row < 8; row++)
-      leds.push({ pos: [8.55, 0.35 + row * 0.2, 7.36 + rack * 1.2] as V3, kind: (row % 5 === 0 ? "amber" : "green") as "amber" | "green", speed: 2 + ((row * 7 + rack * 3) % 5) });
+      leds.push({ pos: [9.0 + rack * 0.75 - 0.18, 0.35 + row * 0.2, 6.75] as V3, kind: (row % 5 === 0 ? "amber" : "green") as "amber" | "green", speed: 2 + ((row * 7 + rack * 3) % 5) });
   return (
     <group>
       {[0, 1].map((rack) => (
-        <group key={rack} position={[8.55, 0, 6.96 + rack * 1.2]}>
+        <group key={rack} position={[9.0 + rack * 0.75, 0, 6.35]}>
           <Box position={[0, 0.98, 0]} size={[0.65, 1.96, 0.8]} mat={M.dark} />
           <Box position={[0, 0.98, 0.395]} size={[0.58, 1.84, 0.015]} color="#1b2226" metal={0.3} rough={0.3} cast={false} />
           {Array.from({ length: 8 }, (_, i) => <Box key={i} position={[0, 0.3 + i * 0.2, 0.41]} size={[0.54, 0.14, 0.01]} color="#3b464c" cast={false} />)}
         </group>
       ))}
       <Blinkers leds={leds} />
-      <group position={[11.45, 0, 8.15]}>
-        {[0.4, 0.95, 1.5].map((y) => <Box key={y} position={[0, y, 0]} size={[0.9, 0.04, 0.45]} color="#c9c3b4" metal={0.4} cast={false} />)}
-        {[-0.43, 0.43].map((x) => <Box key={x} position={[x, 0.8, 0]} size={[0.04, 1.6, 0.45]} color="#8d9aa0" metal={0.5} cast={false} />)}
-        {[0.4, 0.95, 1.5].map((y, i) => <Box key={y} position={[-0.2 + (i % 2) * 0.1, y + 0.13, 0]} size={[0.3, 0.22, 0.3]} color={["#c8a477", "#d4b98f", "#b99468"][i]} cast={false} />)}
+      <group position={[11.5, 0, 6.5]}>
+        {[0.4, 0.95, 1.5].map((y) => <Box key={y} position={[0, y, 0]} size={[1.0, 0.04, 0.5]} color="#c9c3b4" metal={0.4} cast={false} />)}
+        {[-0.5, 0.5].map((x) => <Box key={x} position={[x, 0.8, 0]} size={[0.04, 1.6, 0.5]} color="#8d9aa0" metal={0.5} cast={false} />)}
+        {[0.4, 0.95, 1.5].map((y, i) => <Box key={y} position={[-0.2 + (i % 2) * 0.1, y + 0.13, 0]} size={[0.36, 0.22, 0.34]} color={["#c8a477", "#d4b98f", "#b99468"][i]} cast={false} />)}
       </group>
-      <mesh position={[10.4, 1.85, 5.88]} material={labelMat("server_sign", "Server & Gudang", "Akses dijaga", "#1f2a2e", "#f3efe4", "#6fa37c", 512, 100)}>
+      <mesh position={[10.2, 1.85, 5.78]} material={labelMat("server_sign", "Server & Gudang", "", "#1f2a2e", "#f3efe4", "#6fa37c", 512, 100)}>
         <planeGeometry args={[1.5, 0.3]} />
       </mesh>
     </group>

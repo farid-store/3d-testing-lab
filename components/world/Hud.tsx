@@ -1,16 +1,22 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { AGENTS, ROOMS } from "./layout";
 import type { AgentId, RoomId } from "./layout";
 import type { Sel, UIState } from "./context";
+import { INTERVALS, PAIRS, TICKER_SYMBOLS, defaultCfg } from "./markets";
 
-export type Focus = { type: "all" } | { type: "room"; id: RoomId } | { type: "agent"; id: AgentId };
+export type Focus =
+  | { type: "all" }
+  | { type: "room"; id: RoomId }
+  | { type: "agent"; id: AgentId }
+  | { type: "screen"; id: string };
 
 const NAV: RoomId[] = ["trading", "meeting", "lounge", "reception", "media", "games", "pantry", "restroom", "server"];
 
 const glass: CSSProperties = {
-  background: "rgba(250,248,242,.9)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
+  background: "rgba(250,248,242,.93)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
   border: "1px solid rgba(31,42,46,.12)", borderRadius: 10, color: "#1f2a2e", fontSize: 12, lineHeight: 1.35,
   boxShadow: "0 4px 14px rgba(31,42,46,.12)",
 };
@@ -19,11 +25,144 @@ const btn = (active = false): CSSProperties => ({
   padding: "6px 10px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", font: "inherit",
   background: active ? "#1f2a2e" : "rgba(255,255,255,.7)", color: active ? "#f6f1e5" : "#1f2a2e",
 });
+const input: CSSProperties = {
+  flex: 1, minWidth: 0, padding: "7px 9px", borderRadius: 8, border: "1px solid rgba(31,42,46,.25)", font: "inherit", fontSize: 13,
+  background: "#fff", color: "#1f2a2e",
+};
 
 function Row({ children }: { children: ReactNode }) {
   return <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{children}</div>;
 }
 
+/* ───────────── YouTube ───────────── */
+interface YtItem { id: string; title: string; channel: string; thumb: string; live: boolean }
+
+/** Menerima link (watch, youtu.be, live, shorts, embed) atau ID 11 karakter. */
+export function parseYouTubeId(text: string): string | null {
+  const t = text.trim();
+  if (/^[\w-]{11}$/.test(t)) return t;
+  try {
+    const u = new URL(t.startsWith("http") ? t : `https://${t}`);
+    if (!/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) return null;
+    if (u.hostname.endsWith("youtu.be")) return u.pathname.slice(1).slice(0, 11) || null;
+    const v = u.searchParams.get("v");
+    if (v) return v.slice(0, 11);
+    const m = u.pathname.match(/^\/(?:live|shorts|embed)\/([\w-]{11})/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UIState) => UIState) => void; onFocus: () => void }) {
+  const [q, setQ] = useState("");
+  const [live, setLive] = useState(false);
+  const [items, setItems] = useState<YtItem[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const v = ui.tv.video;
+
+  const play = (id: string, title: string, thumb: string) =>
+    setUI((u) => ({ ...u, tv: { ...u.tv, on: true, video: { id, title, thumb } } }));
+
+  async function search(e?: FormEvent) {
+    e?.preventDefault();
+    const text = q.trim();
+    if (!text) return;
+    const id = parseYouTubeId(text);
+    if (id) { play(id, "Video YouTube (dari link)", `https://i.ytimg.com/vi/${id}/mqdefault.jpg`); setMsg(null); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch(`/api/youtube/search?q=${encodeURIComponent(text)}${live ? "&live=1" : ""}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Pencarian gagal");
+      setItems(j.items as YtItem[]);
+      if (!j.items.length) setMsg("Tidak ada hasil yang bisa diputar (hanya video yang boleh di-embed).");
+    } catch (err) {
+      setItems([]);
+      setMsg(err instanceof Error ? err.message : "Pencarian gagal");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <b>TV Ruang Media</b>
+      {v && ui.tv.on && (
+        <div style={{ display: "flex", gap: 8, marginTop: 8, padding: 6, borderRadius: 8, background: "rgba(31,42,46,.07)", alignItems: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={v.thumb} alt="" width={64} height={36} style={{ borderRadius: 4, objectFit: "cover" }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ opacity: 0.65 }}>Sedang diputar</div>
+            <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title}</div>
+          </div>
+        </div>
+      )}
+      <Row>
+        <button style={btn(ui.tv.on)} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, on: !u.tv.on } }))}>{ui.tv.on ? "Matikan TV" : "Nyalakan TV"}</button>
+        {v && <button style={btn()} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, video: null } }))}>Stop video</button>}
+        {v && <button style={btn(ui.tv.muted)} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, muted: !u.tv.muted } }))}>{ui.tv.muted ? "Suara mati" : "Suara nyala"}</button>}
+        {v && ui.tv.on && <button style={btn()} onClick={onFocus}>Fokus layar</button>}
+      </Row>
+
+      <form onSubmit={search} style={{ display: "flex", gap: 6, marginTop: 10 }}>
+        <input style={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari YouTube atau tempel link…" aria-label="Cari video YouTube" />
+        <button type="submit" style={btn(true)} disabled={busy}>{busy ? "…" : "Cari"}</button>
+      </form>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, cursor: "pointer" }}>
+        <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Hanya siaran live
+      </label>
+
+      {msg && <div style={{ marginTop: 8, color: "#a3402f" }}>{msg}</div>}
+      {items.length > 0 && (
+        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto" }}>
+          {items.map((it) => (
+            <button key={it.id} onClick={() => play(it.id, it.title, it.thumb)} style={{ ...btn(v?.id === it.id), display: "flex", gap: 8, textAlign: "left", whiteSpace: "normal", alignItems: "flex-start", padding: 6 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={it.thumb} alt="" width={120} height={68} style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0 }} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 600 }}>{it.title}</span>
+                <span style={{ display: "block", opacity: 0.7, fontWeight: 500 }}>{it.channel}</span>
+                {it.live && <span style={{ display: "inline-block", marginTop: 2, padding: "0 5px", borderRadius: 4, background: "#d94a4a", color: "#fff", fontSize: 10 }}>LIVE</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!items.length && !msg && <div style={{ opacity: 0.65, marginTop: 8 }}>Ketik kata kunci lalu Cari, atau tempel link video/live YouTube. Video tampil langsung di layar TV 3D.</div>}
+    </>
+  );
+}
+
+/* ───────────── Panel monitor ───────────── */
+function MonitorPanel({ id, ui, setUI, onFocus }: { id: string; ui: UIState; setUI: (f: (u: UIState) => UIState) => void; onFocus: () => void }) {
+  const k = id.slice(4);
+  const hasPair = /^\d_[ab]$/.test(k);
+  const on = ui.mon[k] !== false;
+  const cfg = ui.monCfg[k] ?? (hasPair ? defaultCfg(k) : null);
+  const set = (patch: Partial<{ symbol: string; interval: string }>) =>
+    setUI((u) => ({ ...u, monCfg: { ...u.monCfg, [k]: { ...(u.monCfg[k] ?? defaultCfg(k)), ...patch } } }));
+  return (
+    <>
+      <b>Monitor kerja</b>
+      {cfg ? <div style={{ opacity: 0.7 }}>Chart TradingView · live saat kamera mendekat</div> : <div style={{ opacity: 0.7 }}>Grafik simulasi.</div>}
+      {cfg && (
+        <>
+          <label style={{ display: "block", marginTop: 8 }}>
+            Pair
+            <select style={{ ...input, width: "100%", marginTop: 3 }} value={cfg.symbol} onChange={(e) => set({ symbol: e.target.value })}>
+              {PAIRS.map((p) => <option key={p.id} value={p.symbol}>{p.label}</option>)}
+            </select>
+          </label>
+          <Row>{INTERVALS.map(([v, l]) => <button key={v} style={btn(cfg.interval === v)} onClick={() => set({ interval: v })}>{l}</button>)}</Row>
+        </>
+      )}
+      <Row>
+        <button style={btn(on)} onClick={() => setUI((u) => ({ ...u, mon: { ...u.mon, [k]: u.mon[k] === false } }))}>{on ? "Matikan" : "Nyalakan"}</button>
+        {cfg && on && <button style={btn()} onClick={onFocus}>Fokus layar</button>}
+      </Row>
+    </>
+  );
+}
+
+/* ───────────── HUD ───────────── */
 export interface HudProps {
   ui: UIState;
   setUI: (f: (u: UIState) => UIState) => void;
@@ -36,31 +175,40 @@ export interface HudProps {
   onRoom: (id: RoomId) => void;
   onFollow: (id: AgentId) => void;
   onRelease: () => void;
+  onFocusScreen: (id: string) => void;
+  onExitScreen: () => void;
 }
 
 export function Hud(p: HudProps) {
   const { ui, setUI, sel } = p;
-  const modeBtns = (key: "tv" | "disp", names: string[]) => (
+  const dispBtns = (
     <Row>
-      <button style={btn(ui[key].on)} onClick={() => setUI((u) => ({ ...u, [key]: { ...u[key], on: !u[key].on } }))}>{ui[key].on ? "Matikan" : "Nyalakan"}</button>
-      {names.map((n, i) => (
-        <button key={n} style={btn(ui[key].on && ui[key].mode === i)} onClick={() => setUI((u) => ({ ...u, [key]: { on: true, mode: i } }))}>{n}</button>
+      <button style={btn(ui.disp.on)} onClick={() => setUI((u) => ({ ...u, disp: { ...u.disp, on: !u.disp.on } }))}>{ui.disp.on ? "Matikan" : "Nyalakan"}</button>
+      {["Dashboard", "Presentasi", "Heatmap"].map((n, i) => (
+        <button key={n} style={btn(ui.disp.on && ui.disp.mode === i)} onClick={() => setUI((u) => ({ ...u, disp: { ...u.disp, on: true, mode: i } }))}>{n}</button>
       ))}
     </Row>
   );
 
   let panel: ReactNode = null;
+  let wide = false;
   if (sel?.kind === "object") {
     const id = sel.id;
-    if (id === "tv") panel = <><b>TV Ruang Media</b><div style={{ opacity: 0.7 }}>Konten simulasi lokal, bukan siaran atau feed live.</div>{modeBtns("tv", ["Market demo", "Briefing", "Ambient"])}</>;
-    else if (id === "disp") panel = <><b>Display Meeting</b><div style={{ opacity: 0.7 }}>Data demo untuk presentasi tim.</div>{modeBtns("disp", ["Dashboard", "Presentasi", "Heatmap"])}</>;
+    if (id === "tv") { wide = true; panel = <TvPanel ui={ui} setUI={setUI} onFocus={() => p.onFocusScreen("tv")} />; }
+    else if (id === "disp") panel = <><b>Display Meeting</b><div style={{ opacity: 0.7 }}>Data demo untuk presentasi tim.</div>{dispBtns}</>;
+    else if (id === "ticker") panel = (
+      <>
+        <b>Live ticker harga</b>
+        <div style={{ opacity: 0.7 }}>TradingView Ticker Tape, berjalan live di dinding trading floor.</div>
+        <div style={{ marginTop: 6 }}>{TICKER_SYMBOLS.map((s) => s.title).join(" · ")}</div>
+        <Row><button style={btn()} onClick={() => p.onFocusScreen("ticker")}>Fokus layar</button></Row>
+      </>
+    );
     else if (id === "coffee") panel = <><b>Mesin Kopi</b><Row><button style={btn(ui.coffee)} onClick={() => setUI((u) => ({ ...u, coffee: !u.coffee }))}>{ui.coffee ? "Matikan" : "Nyalakan"}</button></Row></>;
     else if (id === "fridge") panel = <><b>Kulkas</b><Row><button style={btn(ui.fridge)} onClick={() => setUI((u) => ({ ...u, fridge: !u.fridge }))}>{ui.fridge ? "Tutup pintu" : "Buka pintu"}</button></Row></>;
+    else if (id === "hockey") panel = <><b>Meja Air Hockey</b><Row><button style={btn(ui.hockey)} onClick={() => setUI((u) => ({ ...u, hockey: !u.hockey }))}>{ui.hockey ? "Berhenti" : "Mulai main"}</button></Row></>;
     else if (id.startsWith("arc")) panel = <><b>Mesin Arcade</b><Row><button style={btn(!!ui.arcade[id])} onClick={() => setUI((u) => ({ ...u, arcade: { ...u.arcade, [id]: !u.arcade[id] } }))}>{ui.arcade[id] ? "Berhenti" : "Mulai demo"}</button></Row></>;
-    else if (id.startsWith("mon_")) {
-      const k = id.slice(4);
-      panel = <><b>Monitor Kerja</b><div style={{ opacity: 0.7 }}>Grafik simulasi.</div><Row><button style={btn(ui.mon[k] !== false)} onClick={() => setUI((u) => ({ ...u, mon: { ...u.mon, [k]: u.mon[k] === false } }))}>{ui.mon[k] === false ? "Nyalakan" : "Matikan"}</button></Row></>;
-    }
+    else if (id.startsWith("mon_")) panel = <MonitorPanel id={id} ui={ui} setUI={setUI} onFocus={() => p.onFocusScreen(id)} />;
   } else if (sel?.kind === "room") {
     const r = ROOMS[sel.id];
     panel = (
@@ -88,8 +236,9 @@ export function Hud(p: HudProps) {
     );
   }
 
+  const inScreen = p.focus.type === "screen";
   return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "inherit" }}>
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "inherit", zIndex: 2 }}>
       <div style={{ position: "absolute", top: 8, left: 8, right: 8, display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ display: "flex", gap: 6, overflowX: "auto", pointerEvents: "auto", paddingBottom: 2 }}>
           <button style={btn(p.focus.type === "all")} onClick={p.onAll}>Semua</button>
@@ -100,11 +249,16 @@ export function Hud(p: HudProps) {
           <button style={btn(ui.night)} onClick={() => setUI((u) => ({ ...u, night: !u.night }))}>{ui.night ? "Mode siang" : "Mode malam"}</button>
         </div>
       </div>
-      {p.hoverText && !panel && (
+      {inScreen && (
+        <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+          <button style={{ ...btn(true), pointerEvents: "auto", padding: "9px 16px", fontSize: 13 }} onClick={p.onExitScreen}>Keluar dari layar (Esc)</button>
+        </div>
+      )}
+      {p.hoverText && !panel && !inScreen && (
         <div style={{ ...glass, position: "absolute", top: 90, left: 8, padding: "5px 9px", maxWidth: "calc(100% - 16px)" }}>{p.hoverText}</div>
       )}
-      {panel && (
-        <div style={{ ...glass, position: "absolute", top: 90, right: 8, width: 250, maxWidth: "calc(100% - 16px)", padding: 12, pointerEvents: "auto" }}>
+      {panel && !inScreen && (
+        <div style={{ ...glass, position: "absolute", top: 90, right: 8, width: wide ? 350 : 250, maxWidth: "calc(100% - 16px)", maxHeight: "calc(100% - 110px)", overflowY: "auto", padding: 12, pointerEvents: "auto" }}>
           <button aria-label="Tutup panel" onClick={p.clearSel} style={{ ...btn(), position: "absolute", top: 6, right: 6, padding: "2px 8px" }}>×</button>
           {panel}
         </div>

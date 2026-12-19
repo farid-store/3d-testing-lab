@@ -212,3 +212,24 @@ export function labelMat(key: string, text: string, sub: string, bg: string, fg:
     return new MeshBasicMaterial({ map: t, toneMapped: false });
   });
 }
+
+/** Tampilan cadangan monitor pair (dipakai saat jauh / belum live): nama pair + sparkline statis. */
+export function pairMat(label: string) {
+  return memo(`pair:${label}`, () => {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 148;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#0f171a"; g.fillRect(0, 0, 256, 148);
+    let h = 0; for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const r = rng(h);
+    g.strokeStyle = "#43c595"; g.lineWidth = 2; g.beginPath();
+    let y = 104;
+    for (let x = 0; x <= 256; x += 8) { y = Math.max(70, Math.min(135, y + (r() - 0.5) * 16)); x === 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+    g.fillStyle = "#e9eef0"; g.font = "700 34px system-ui, sans-serif"; g.textBaseline = "top"; g.fillText(label, 14, 12, 228);
+    g.fillStyle = "#9fb3b8"; g.font = "500 14px system-ui, sans-serif"; g.fillText("Live saat kamera mendekat", 14, 56);
+    const t = new CanvasTexture(c);
+    t.colorSpace = SRGBColorSpace;
+    return new MeshBasicMaterial({ map: t, toneMapped: false });
+  });
+}

@@ -6,9 +6,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { BoxGeometry, EdgesGeometry } from "three";
 import type { Group, Material } from "three";
-import { Vector3 } from "three";
-import { TradingViewEmbed } from "./ExternalWidgets";
-import { M, basic, boxGeo, solid } from "./materials";
+import { M, basic, boxGeo, pairMat, solid } from "./materials";
+import { CssScreen } from "./cssLayer";
+import { defaultCfg, pairLabel } from "./markets";
 import { useWorld } from "./context";
 import type { DoorDef, WallDef, RoomId } from "./layout";
 
@@ -270,59 +270,51 @@ export function Plant({ position, scale = 1, kind = 0 }: { position: V3; scale?:
 }
 
 export function FloorLamp({ position, room }: { position: V3; room: RoomId }) {
-  const { ui } = useWorld();
-  const on = ui.lights[room];
+  const api = useWorld();
+  const on = api.ui.lights[room];
   return (
     <group position={position}>
-      <Cyl position={[0, 0.02, 0]} r={0.16} h={0.04} mat={M.dark} />
-      <Cyl position={[0, 0.8, 0]} r={0.015} h={1.55} mat={M.metal} seg={8} />
-      <Cyl position={[0, 1.6, 0]} r={0.17} r2={0.12} h={0.26} mat={on ? M.lampOn : M.lampOff} seg={16} />
+      <Interactive
+        id={`lamp_${room}_${position.join("_")}`} label="Lampu berdiri" hint={on ? "klik untuk matikan lampu ruangan" : "klik untuk nyalakan lampu ruangan"} panel={false}
+        onActivate={() => api.setUI((u) => ({ ...u, lights: { ...u.lights, [room]: !u.lights[room] } }))}
+        box={{ size: [0.4, 1.75, 0.4], pos: [0, 0.88, 0] }}
+      >
+        <Cyl position={[0, 0.02, 0]} r={0.16} h={0.04} mat={M.dark} />
+        <Cyl position={[0, 0.8, 0]} r={0.015} h={1.55} mat={M.metal} seg={8} />
+        <Cyl position={[0, 1.6, 0]} r={0.17} r2={0.12} h={0.26} mat={on ? M.lampOn : M.lampOff} seg={16} />
+      </Interactive>
     </group>
   );
 }
 
-const MONITOR_SYMBOLS: Record<string, string> = {
-  "0_a": "OANDA:XAUUSD", "0_b": "FX:EURUSD",
-  "1_a": "FX:GBPUSD", "1_b": "FX:USDJPY",
-  "2_a": "FX:AUDUSD", "2_b": "FX:USDCAD",
-  "3_a": "BITSTAMP:BTCUSD", "3_b": "BINANCE:ETHUSDT",
-  "4_a": "OANDA:XAGUSD", "4_b": "TVC:DXY",
-};
-
-export function Monitor({ position, yaw = 0, id }: { position: V3; yaw?: number; id: string }) {
+export function Monitor({ position, yaw = 0, id, pair = false }: { position: V3; yaw?: number; id: string; pair?: boolean }) {
   const api = useWorld();
   const on = api.ui.mon[id] !== false;
   const scr = api.sim.screens!;
-  const camera = useThree((s) => s.camera);
-  const root = useRef<Group>(null);
-  const nearRef = useRef(false);
-  const [near, setNear] = useState(false);
-  const worldPos = useMemo(() => new Vector3(), []);
-  const symbol = MONITOR_SYMBOLS[id] || "OANDA:XAUUSD";
-
-  useFrame(() => {
-    if (!root.current) return;
-    root.current.getWorldPosition(worldPos);
-    const next = camera.position.distanceToSquared(worldPos) < 28 * 28;
-    if (next !== nearRef.current) {
-      nearRef.current = next;
-      setNear(next);
-    }
-  });
-
+  const cfg = pair ? (api.ui.monCfg[id] ?? defaultCfg(id)) : null;
   return (
-    <group ref={root} position={position} rotation={[0, yaw, 0]}>
+    <group position={position} rotation={[0, yaw, 0]}>
       <Cyl position={[0, 0.008, -0.03]} r={0.1} h={0.016} mat={M.dark} seg={16} />
       <Box position={[0, 0.12, -0.04]} size={[0.04, 0.22, 0.03]} mat={M.dark} cast={false} />
       <Interactive
-        id={`mon_${id}`} label={`Monitor ${symbol}`} hint="klik untuk pilih atau matikan monitor"
-        onActivate={() => api.setUI((u) => ({ ...u, mon: { ...u.mon, [id]: !(u.mon[id] !== false) } }))}
+        id={`mon_${id}`} label={cfg ? `Monitor ${pairLabel(cfg.symbol)}` : "Monitor kerja"} hint="klik untuk atur pair / fokus layar"
+        onActivate={() => { /* panel terbuka lewat Interactive; kontrol nyala/mati ada di panel */ }}
         box={{ size: [0.64, 0.4, 0.06], pos: [0, 0.36, 0] }}
       >
         <Box position={[0, 0.36, 0]} size={[0.62, 0.38, 0.03]} mat={M.dark} cast={false} />
-        {!near && <mesh position={[0, 0.36, 0.0165]} material={on ? scr.mon.mat : M.screenOff}><planeGeometry args={[0.57, 0.33]} /></mesh>}
+        <group position={[0, 0.36, 0.0165]}>
+          {cfg ? (
+            <CssScreen
+              worldW={0.57} worldH={0.33} px={[1024, 593]} near={11}
+              content={on ? { kind: "chart", symbol: cfg.symbol, interval: cfg.interval, key: `${cfg.symbol}|${cfg.interval}` } : null}
+            >
+              <mesh material={on ? pairMat(pairLabel(cfg.symbol)) : M.screenOff}><planeGeometry args={[0.57, 0.33]} /></mesh>
+            </CssScreen>
+          ) : (
+            <mesh material={on ? scr.mon.mat : M.screenOff}><planeGeometry args={[0.57, 0.33]} /></mesh>
+          )}
+        </group>
       </Interactive>
-      {on && near && <TradingViewEmbed key={symbol} element="tv-advanced-chart" script="https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js" attributes={{ symbol, interval: "15", theme: "dark", timezone: "Asia/Jakarta", locale: "en" }} position={[0, 0.36, 0.0165]} width={570} height={330} distanceFactor={0.4} />}
     </group>
   );
 }
