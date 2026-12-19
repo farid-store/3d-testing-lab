@@ -116,10 +116,10 @@ button{font:inherit}
 @media(max-width:760px){
  .world-nav{bottom:max(9px,env(safe-area-inset-bottom));z-index:9}
  .workspace-dock{bottom:calc(66px + env(safe-area-inset-bottom));z-index:8}
- .detail-panel{bottom:calc(124px + env(safe-area-inset-bottom));z-index:7}
+ .detail-panel{bottom:calc(146px + env(safe-area-inset-bottom));max-height:min(36dvh,310px);z-index:7}
 }
 @media(max-width:430px){
- .detail-panel{bottom:calc(120px + env(safe-area-inset-bottom));max-height:min(40dvh,330px)}
+ .detail-panel{bottom:calc(142px + env(safe-area-inset-bottom));max-height:min(35dvh,295px)}
  .detail-heading{gap:9px;margin:9px 0 7px}
  .detail-orb{width:34px;height:34px}
  .detail-heading h2{font-size:15px}
