@@ -94,16 +94,17 @@ export function MediaScreen({ position }: { position: [number,number,number] }) 
   useEffect(()=>{
     const el=video.current;
     if(!el||!mediaUrl||youtube)return;
-    let hls:{destroy:()=>void}|null=null, cancelled=false;
+    let destroyHls:(()=>void)|null=null, cancelled=false;
     const start=async()=>{
       if(el.canPlayType("application/vnd.apple.mpegurl")){el.src=proxy;return;}
       const {default:Hls}=await import("hls.js");
       if(cancelled||!Hls.isSupported())return;
-      hls=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30});
-      hls.loadSource(proxy);hls.attachMedia(el);
+      const player=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30});
+      destroyHls=()=>player.destroy();
+      player.loadSource(proxy);player.attachMedia(el);
     };
     void start().catch(()=>undefined);
-    return ()=>{cancelled=true;hls?.destroy();el.pause();el.removeAttribute("src");el.load();};
+    return ()=>{cancelled=true;destroyHls?.();el.pause();el.removeAttribute("src");el.load();};
   },[mediaUrl,youtube,proxy]);
   const embed=youtube.startsWith("playlist:")
     ?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(youtube.slice(9))}&autoplay=1`
