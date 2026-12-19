@@ -132,15 +132,12 @@ function TradingFloor() {
       {/* water cooler */}
       <Box position={[-5.9, 0.55, -8.9]} size={[0.38, 1.1, 0.38]} color="#e9ecec" />
       <Cyl position={[-5.9, 1.3, -8.9]} r={0.15} h={0.3} color="#9ccfe0" seg={14} />
-      {/* Account overview wall display facing the middle desk row. */}
-      <group position={[-2.7, 2.0, -9.18]}>
-        <Box position={[0, 0, -0.055]} size={[3.35, 1.92, 0.14]} mat={M.dark} />
-        <Box position={[0, 0, -0.018]} size={[3.23, 1.80, 0.025]} color="#263238" cast={false} />
-        <PortfolioWallScreen position={[0, 0, 0.012]} />
+      {/* Account overview is mounted on the clear center segment of the spine wall, facing the trading floor. */}
+      <group position={[3.89, 1.9, 0.35]} rotation={[0, -H, 0]}>
+        <Box position={[0, 0, -0.055]} size={[2.65, 1.5, 0.14]} mat={M.dark} />
+        <Box position={[0, 0, -0.018]} size={[2.55, 1.4, 0.025]} color="#263238" cast={false} />
+        <PortfolioWallScreen position={[0, 0, 0.02]} />
       </group>
-      <mesh position={[-7.8, 2.85, -9.24]} material={labelMat("brand_wall", "Golden Break Capital", "Trading Floor", "#1f2a2e", "#f3efe4", "#d6a24c", 1024, 160)}>
-        <planeGeometry args={[3.6, 0.56]} />
-      </mesh>
     </group>
   );
 }
@@ -171,7 +168,7 @@ function MeetingRoom() {
           box={{ size: [1.75, 1.02, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.7, 0.98, 0.05]} mat={M.dark} cast={false} />
-          {ui.disp.on && <TradingViewEmbed element="tv-economic-calendar" script="https://widgets.tradingview-widget.com/w/en/tv-economic-calendar.js" attributes={{ "color-theme": "dark", "currency-filter": "USD,EUR,GBP,JPY", "importance-filter": "0,1", locale: "en" }} position={[0, 0, 0.035]} width={760} height={428} />}
+          {ui.disp.on && <TradingViewEmbed element="tv-economic-calendar" script="https://widgets.tradingview-widget.com/w/en/tv-economic-calendar.js" attributes={{ "color-theme": "dark", "currency-filter": "USD,EUR,GBP,JPY", "importance-filter": "0,1", locale: "en" }} position={[0, 0, 0.03]} width={700} height={404} distanceFactor={0.97} />}
         </Interactive>
       </group>
       <Plant position={[-1.6, 0, -9.0]} scale={0.9} kind={1} />
@@ -250,7 +247,7 @@ function MediaRoom() {
           box={{ size: [1.95, 1.12, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.9, 1.08, 0.06]} mat={M.dark} cast={false} />
-          <MediaScreen position={[0, 0, 0.04]} />
+          <MediaScreen position={[0, 0, 0.031]} />
         </Interactive>
       </group>
       <Box position={[8.6, 0.24, -4.62]} size={[2.4, 0.48, 0.4]} mat={M.deskWood} tile={1.0} />

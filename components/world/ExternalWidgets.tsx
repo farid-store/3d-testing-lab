@@ -20,10 +20,10 @@ function loadWidget(src: string) {
   return promise;
 }
 
-export function TradingViewEmbed({ element, script, attributes, position, width, height }: {
+export function TradingViewEmbed({ element, script, attributes, position, width, height, distanceFactor = 1 }: {
   element: "tv-advanced-chart" | "tv-economic-calendar";
   script: string; attributes: Record<string,string>;
-  position: [number,number,number]; width: number; height: number;
+  position: [number,number,number]; width: number; height: number; distanceFactor?: number;
 }) {
   const host=useRef<HTMLDivElement>(null);
   const config=JSON.stringify(attributes);
@@ -35,7 +35,7 @@ export function TradingViewEmbed({ element, script, attributes, position, width,
     void loadWidget(script).catch(()=>{if(host.current)host.current.textContent="TradingView tidak dapat dimuat. Periksa koneksi.";});
     return ()=>{host.current?.replaceChildren();};
   },[element,script,config]);
-  return <Html transform occlude={false} position={position} distanceFactor={1} zIndexRange={[40,0]}>
+  return <Html transform occlude position={position} distanceFactor={distanceFactor} zIndexRange={[40,0]}>
     <div ref={host} style={{width,height,overflow:"hidden",background:"#0b1216",borderRadius:5,pointerEvents:"auto"}} />
   </Html>;
 }
@@ -48,8 +48,8 @@ export function PortfolioWallScreen({ position }: { position: [number,number,num
   const tile={background:"rgba(255,255,255,.055)",border:"1px solid rgba(255,255,255,.09)",borderRadius:10,padding:"15px 18px"};
   const small={color:"#94a6a3",fontSize:10,letterSpacing:".12em",textTransform:"uppercase" as const};
   const big={color:"#f5f7f4",fontSize:26,fontWeight:700,fontFamily:"Manrope,sans-serif"};
-  return <Html transform occlude={false} position={position} distanceFactor={2.1} zIndexRange={[40,0]}>
-    <div style={{width:1000,height:560,padding:22,boxSizing:"border-box",position:"relative",overflow:"hidden",color:"#f4f5f1",borderRadius:10,border:"2px solid #405159",background:"linear-gradient(135deg,#101b20,#0b1115 60%,#14221e)",fontFamily:"DM Sans,sans-serif",pointerEvents:"none"}}>
+  return <Html transform occlude position={position} distanceFactor={1.02} zIndexRange={[40,0]}>
+    <div style={{width:1000,height:549,padding:22,boxSizing:"border-box",position:"relative",overflow:"hidden",color:"#f4f5f1",borderRadius:10,border:"2px solid #405159",background:"linear-gradient(135deg,#101b20,#0b1115 60%,#14221e)",fontFamily:"DM Sans,sans-serif",pointerEvents:"none"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:15}}>
         <div><div style={{color:"#d9a24f",fontSize:11,fontWeight:800,letterSpacing:".18em"}}>GOLDEN BREAK CAPITAL</div><div style={{fontSize:19,fontWeight:700,marginTop:4}}>{portfolio?.label||"ACCOUNT OVERVIEW"}</div><div style={{color:"#93a29f",fontSize:10}}>{portfolio?`${portfolio.broker} · ${portfolio.currency}`:"MT5 account monitor"}</div></div>
         <div style={{color:live?"#58d5a1":portfolio?.connectionStatus==="STALE"?"#efc06c":"#ee8585",fontSize:12,fontWeight:800}}>● {portfolio?.connectionStatus||"OFFLINE"}</div>
@@ -76,44 +76,84 @@ export function PortfolioWallScreen({ position }: { position: [number,number,num
 }
 
 export function MediaScreen({ position }: { position: [number,number,number] }) {
-  const {mediaUrl}=useWorld();
-  const video=useRef<HTMLVideoElement>(null);
-  const youtube=(()=>{
-    if(!mediaUrl)return "";
+  const { mediaUrl, ui } = useWorld();
+  const video = useRef<HTMLVideoElement>(null);
+
+  const sources = (() => {
+    if (!mediaUrl) return { youtube: "", bili: "", soundcloud: false };
     try {
-      const u=new URL(mediaUrl),host=u.hostname.replace(/^www\./,"");
-      if(host==="youtu.be")return u.pathname.slice(1).split("/")[0];
-      if(host.includes("youtube.com")||host==="youtube-nocookie.com") {
-        if(u.searchParams.get("list"))return `playlist:${u.searchParams.get("list")}`;
-        return u.searchParams.get("v")||u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1]||"";
+      const url = new URL(mediaUrl);
+      const host = url.hostname.replace(/^www\./, "").toLowerCase();
+      let youtube = "";
+      if (host === "youtu.be") youtube = url.pathname.slice(1).split("/")[0];
+      else if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtube-nocookie.com") {
+        if (url.searchParams.get("list")) youtube = "playlist:" + url.searchParams.get("list");
+        else youtube = url.searchParams.get("v") || url.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1] || "";
       }
-    } catch { return ""; }
-    return "";
+      const bili = host === "bilibili.com" || host.endsWith(".bilibili.com")
+        ? url.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/i)?.[1] || ""
+        : "";
+      return { youtube, bili, soundcloud: host === "soundcloud.com" || host.endsWith(".soundcloud.com") };
+    } catch {
+      return { youtube: "", bili: "", soundcloud: false };
+    }
   })();
-  const proxy=mediaUrl?`/api/hls?u=${encodeURIComponent(mediaUrl)}`:"";
-  useEffect(()=>{
-    const el=video.current;
-    if(!el||!mediaUrl||youtube)return;
-    let destroyHls:(()=>void)|null=null, cancelled=false;
-    const start=async()=>{
-      if(el.canPlayType("application/vnd.apple.mpegurl")){el.src=proxy;return;}
-      const {default:Hls}=await import("hls.js");
-      if(cancelled||!Hls.isSupported())return;
-      const player=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30});
-      destroyHls=()=>player.destroy();
-      player.loadSource(proxy);player.attachMedia(el);
+
+  const proxy = mediaUrl ? "/api/hls?u=" + encodeURIComponent(mediaUrl) : "";
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !mediaUrl || sources.youtube || sources.bili || sources.soundcloud) return;
+    let destroyHls: (() => void) | null = null;
+    let cancelled = false;
+    const start = async () => {
+      if (el.canPlayType("application/vnd.apple.mpegurl")) {
+        el.src = proxy;
+        return;
+      }
+      const { default: Hls } = await import("hls.js");
+      if (cancelled || !Hls.isSupported()) return;
+      const player = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
+      destroyHls = () => player.destroy();
+      player.loadSource(proxy);
+      player.attachMedia(el);
     };
-    void start().catch(()=>undefined);
-    return ()=>{cancelled=true;destroyHls?.();el.pause();el.removeAttribute("src");el.load();};
-  },[mediaUrl,youtube,proxy]);
-  const embed=youtube.startsWith("playlist:")
-    ?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(youtube.slice(9))}&autoplay=1`
-    :youtube?`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtube)}?autoplay=1&playsinline=1&rel=0`:"";
-  return <Html transform occlude={false} position={position} distanceFactor={1} zIndexRange={[40,0]}>
-    <div style={{width:800,height:450,overflow:"hidden",border:"1px solid #45565b",borderRadius:6,background:"#080d11",pointerEvents:"auto"}}>
-      {embed?<iframe title="YouTube on media TV" src={embed} width="100%" height="100%" style={{border:0}} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
-      :mediaUrl?<video ref={video} controls playsInline style={{width:"100%",height:"100%",background:"#000",objectFit:"contain"}}/>
-      :<div style={{width:"100%",height:"100%",display:"grid",placeItems:"center",color:"#9eafae",textAlign:"center",font:"12px DM Sans,sans-serif"}}><div><b style={{color:"#d9a24f",letterSpacing:".16em"}}>GBC MEDIA ROOM</b><p style={{marginTop:10}}>Klik TV untuk memilih YouTube atau IPTV M3U8.</p><small style={{color:"#647477"}}>Stream private requires authorized access.</small></div></div>}
-    </div>
-  </Html>;
+    void start().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      destroyHls?.();
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    };
+  }, [mediaUrl, sources.youtube, sources.bili, sources.soundcloud, proxy]);
+
+  const youtubeEmbed = sources.youtube.startsWith("playlist:")
+    ? "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(sources.youtube.slice(9)) + "&autoplay=1"
+    : sources.youtube
+      ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(sources.youtube) + "?autoplay=1&playsinline=1&rel=0"
+      : "";
+  const embed = youtubeEmbed
+    || (sources.bili ? "https://player.bilibili.com/player.html?bvid=" + encodeURIComponent(sources.bili) + "&autoplay=1&as_wide=1&high_quality=1" : "")
+    || (sources.soundcloud ? "https://w.soundcloud.com/player/?url=" + encodeURIComponent(mediaUrl) + "&auto_play=true&visual=true" : "");
+
+  return (
+    <Html transform occlude position={position} distanceFactor={0.95} zIndexRange={[40,0]}>
+      <div style={{ width: 800, height: 455, overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: "auto" }}>
+        {!ui.tv.on
+          ? <div style={{ width: "100%", height: "100%", background: "#030608" }} />
+          : embed
+            ? <iframe title="Media room player" src={embed} width="100%" height="100%" style={{ border: 0, display: "block" }} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            : mediaUrl
+              ? <video ref={video} controls playsInline style={{ width: "100%", height: "100%", background: "#000", objectFit: "contain" }} />
+              : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "#9eafae", textAlign: "center", font: "12px DM Sans,sans-serif", background: "linear-gradient(145deg,#0b1217,#070b0f)" }}>
+                  <div>
+                    <b style={{ color: "#d9a24f", letterSpacing: ".16em" }}>GBC MEDIA ROOM</b>
+                    <p style={{ marginTop: 10 }}>Cari video dari remote atau masukkan link stream.</p>
+                    <small style={{ color: "#647477" }}>YouTube · Bilibili · HLS / M3U8</small>
+                  </div>
+                </div>
+        }
+      </div>
+    </Html>
+  );
 }

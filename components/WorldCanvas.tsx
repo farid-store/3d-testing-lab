@@ -17,6 +17,16 @@ import type { Focus } from "./world/Hud";
 
 export type { AgentId } from "./world/layout";
 
+type MediaSearchItem = {
+  id: string;
+  url?: string;
+  title: string;
+  channel?: string;
+  dur?: string;
+  views?: string;
+  thumb?: string;
+};
+
 /* ───────────── Kamera ───────────── */
 function Rig({ focus, sim }: { focus: Focus; sim: Sim }) {
   const { camera, gl } = useThree();
@@ -181,6 +191,12 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaDraft, setMediaDraft] = useState("");
   const [mediaMessage, setMediaMessage] = useState("");
+  const [mediaSearchSource, setMediaSearchSource] = useState<"yt" | "bili">("yt");
+  const [mediaSearchMode, setMediaSearchMode] = useState<"grid" | "list">("grid");
+  const [mediaResults, setMediaResults] = useState<MediaSearchItem[]>([]);
+  const [mediaNext, setMediaNext] = useState("");
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaSearchError, setMediaSearchError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -216,6 +232,53 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
     return () => clearInterval(iv);
   }, [sel, sim]);
 
+  const searchMedia = useCallback(async (continuation = "") => {
+    const value = mediaDraft.trim();
+    if (!value || mediaLoading) return;
+
+    if (!continuation) {
+      try {
+        const parsed = new URL(value);
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("URL tidak diizinkan");
+        setMediaUrl(value);
+        setMediaMessage("Sumber dikirim ke TV.");
+        setMediaSearchError("");
+        return;
+      } catch {
+        // Non-URL input is treated as a search query.
+      }
+      setMediaResults([]);
+      setMediaNext("");
+      setMediaSearchError("");
+    }
+
+    setMediaLoading(true);
+    try {
+      const params = new URLSearchParams({ q: value, p: mediaSearchSource });
+      if (continuation) params.set("c", continuation);
+      const response = await fetch("/api/media-search?" + params.toString(), { cache: "no-store" });
+      const payload = await response.json() as { ok?: boolean; items?: MediaSearchItem[]; next?: string; error?: string };
+      if (!response.ok || !payload.ok || !Array.isArray(payload.items)) {
+        throw new Error(payload.error || "Pencarian media gagal.");
+      }
+      setMediaResults((current) => continuation ? [...current, ...payload.items!] : payload.items!);
+      setMediaNext(payload.next || "");
+      setMediaSearchError(payload.items.length ? "" : "Tidak ada hasil. Coba kata kunci lain.");
+    } catch (error) {
+      setMediaSearchError(error instanceof Error ? error.message : "Pencarian media gagal.");
+    } finally {
+      setMediaLoading(false);
+    }
+  }, [mediaDraft, mediaLoading, mediaSearchSource]);
+
+  const playMediaItem = useCallback((item: MediaSearchItem) => {
+    const url = item.url || (mediaSearchSource === "bili"
+      ? "https://www.bilibili.com/video/" + item.id
+      : "https://www.youtube.com/watch?v=" + item.id);
+    setMediaUrl(url);
+    setMediaMessage("Memutar: " + item.title);
+  }, [mediaSearchSource]);
+
   const selectAgent = useCallback((id: AgentId) => {
     onSelect(id);
     setFocus({ type: "agent", id });
@@ -237,28 +300,63 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
         <Scene api={api} focus={focus} />
       </Canvas>
       {sel?.kind === "object" && sel.id === "tv" && (
-        <div style={{ position: "absolute", zIndex: 20, right: 16, top: 74, width: "min(360px, calc(100% - 32px))", padding: 14, borderRadius: 14, background: "rgba(17,24,29,.96)", border: "1px solid rgba(214,162,76,.38)", color: "#f2f5f3", boxShadow: "0 16px 40px rgba(0,0,0,.28)", fontFamily: "DM Sans, sans-serif" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <strong style={{ fontSize: 12 }}>MEDIA TV · REMOTE</strong>
-            <button type="button" onClick={() => { setMediaUrl(""); setMediaMessage("Layar dihentikan."); }} style={{ border: 0, background: "transparent", color: "#d9a24f", cursor: "pointer", fontSize: 11 }}>Stop</button>
-          </div>
-          <form onSubmit={(event) => {
-            event.preventDefault();
-            const value = mediaDraft.trim();
-            try {
-              const parsed = new URL(value);
-              if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("URL tidak diizinkan");
-              setMediaUrl(value);
-              setMediaMessage("Sumber dikirim ke TV. Tekan play bila diminta.");
-            } catch {
-              setMediaMessage("Masukkan URL YouTube atau URL stream IPTV yang valid.");
-            }
-          }} style={{ display: "flex", gap: 7 }}>
-            <input aria-label="URL YouTube atau IPTV" value={mediaDraft} onChange={(event) => setMediaDraft(event.target.value)} placeholder="YouTube / IPTV .m3u8 URL" style={{ minWidth: 0, flex: 1, padding: "10px 11px", borderRadius: 8, border: "1px solid rgba(255,255,255,.14)", color: "#f2f5f3", background: "#0c1216", fontSize: 11 }} />
-            <button type="submit" style={{ padding: "0 13px", border: 0, borderRadius: 8, background: "#d9a24f", color: "#1a2023", fontWeight: 700, fontSize: 11 }}>Play</button>
+        <section style={{ position: "absolute", zIndex: 20, right: 14, top: 70, width: "min(430px, calc(100% - 28px))", maxHeight: "calc(100% - 86px)", display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: 14, background: "rgba(11,16,20,.97)", border: "1px solid rgba(214,162,76,.36)", color: "#f2f5f3", boxShadow: "0 18px 48px rgba(0,0,0,.38)", fontFamily: "DM Sans, sans-serif", backdropFilter: "blur(18px)" }}>
+          <header style={{ padding: "12px 13px 10px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,.08)" }}>
+            <div>
+              <div style={{ fontSize: 10, letterSpacing: ".17em", color: "#d9a24f", fontWeight: 800 }}>GOLDEN BREAK CAPITAL</div>
+              <strong style={{ display: "block", marginTop: 3, fontSize: 13 }}>MEDIA ROOM · SEARCH & PLAY</strong>
+            </div>
+            <button type="button" onClick={() => { setMediaUrl(""); setMediaMessage("Layar dihentikan."); }} style={{ border: "1px solid rgba(255,255,255,.13)", background: "#151d22", color: "#e7c17f", cursor: "pointer", borderRadius: 8, padding: "7px 10px", fontSize: 10, fontWeight: 700 }}>STOP</button>
+          </header>
+
+          <form onSubmit={(event) => { event.preventDefault(); void searchMedia(); }} style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8, borderBottom: "1px solid rgba(255,255,255,.08)" }}>
+            <div style={{ display: "flex", gap: 7 }}>
+              <input aria-label="Cari video atau tempel link media" value={mediaDraft} onChange={(event) => setMediaDraft(event.target.value)} placeholder="Cari video atau tempel link stream…" style={{ minWidth: 0, flex: 1, height: 38, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,.14)", color: "#f2f5f3", background: "#070c10", fontSize: 11, outline: "none" }} />
+              <button type="submit" disabled={mediaLoading || !mediaDraft.trim()} style={{ border: 0, borderRadius: 8, padding: "0 14px", background: "#d9a24f", color: "#171d20", fontWeight: 800, fontSize: 11, cursor: "pointer", opacity: mediaLoading ? .65 : 1 }}>{mediaLoading ? "…" : "CARI"}</button>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <div style={{ display: "flex", gap: 5 }}>
+                <button type="button" onClick={() => setMediaSearchSource("yt")} style={{ border: "1px solid " + (mediaSearchSource === "yt" ? "rgba(217,162,79,.65)" : "rgba(255,255,255,.12)"), background: mediaSearchSource === "yt" ? "rgba(217,162,79,.16)" : "#12191e", color: mediaSearchSource === "yt" ? "#e8bd74" : "#9ba8a7", borderRadius: 7, padding: "6px 9px", fontSize: 10, cursor: "pointer" }}>▶ YouTube</button>
+                <button type="button" onClick={() => setMediaSearchSource("bili")} style={{ border: "1px solid " + (mediaSearchSource === "bili" ? "rgba(217,162,79,.65)" : "rgba(255,255,255,.12)"), background: mediaSearchSource === "bili" ? "rgba(217,162,79,.16)" : "#12191e", color: mediaSearchSource === "bili" ? "#e8bd74" : "#9ba8a7", borderRadius: 7, padding: "6px 9px", fontSize: 10, cursor: "pointer" }}>▣ Bilibili</button>
+              </div>
+              <div style={{ display: "flex", gap: 3, padding: 3, background: "#070c10", borderRadius: 7 }}>
+                <button type="button" onClick={() => setMediaSearchMode("grid")} aria-label="Grid view" style={{ border: 0, borderRadius: 5, width: 28, height: 25, background: mediaSearchMode === "grid" ? "#d9a24f" : "transparent", color: mediaSearchMode === "grid" ? "#151a1d" : "#9ba8a7", cursor: "pointer" }}>▦</button>
+                <button type="button" onClick={() => setMediaSearchMode("list")} aria-label="List view" style={{ border: 0, borderRadius: 5, width: 28, height: 25, background: mediaSearchMode === "list" ? "#d9a24f" : "transparent", color: mediaSearchMode === "list" ? "#151a1d" : "#9ba8a7", cursor: "pointer" }}>☰</button>
+              </div>
+            </div>
           </form>
-          <p style={{ margin: "8px 0 0", color: "#aebbb7", fontSize: 10, lineHeight: 1.5 }}>{mediaMessage || "YouTube dan HLS/IPTV M3U8. Stream pribadi memerlukan akses yang sah."}</p>
-        </div>
+
+          <div style={{ overflowY: "auto", minHeight: 0, padding: 10 }}>
+            {mediaMessage && <div style={{ color: "#9fb5aa", fontSize: 10, margin: "1px 2px 9px", lineHeight: 1.4 }}>{mediaMessage}</div>}
+            {mediaSearchError && <div style={{ padding: 10, border: "1px solid rgba(239,133,133,.2)", background: "rgba(239,133,133,.07)", borderRadius: 8, color: "#e9a09a", fontSize: 11, marginBottom: 8 }}>{mediaSearchError}</div>}
+            {!mediaResults.length && !mediaLoading && !mediaSearchError && (
+              <div style={{ padding: "30px 15px", textAlign: "center", color: "#82928f", fontSize: 11, lineHeight: 1.65 }}>
+                <div style={{ fontSize: 22, marginBottom: 7, color: "#d9a24f" }}>⌕</div>
+                <b style={{ color: "#d9e1dd" }}>Cari media untuk TV</b>
+                <div>Masukkan judul video, atau tempel URL YouTube, Bilibili, maupun stream HLS / M3U8.</div>
+              </div>
+            )}
+            <div style={{ display: "grid", gridTemplateColumns: mediaSearchMode === "grid" ? "repeat(2,minmax(0,1fr))" : "1fr", gap: 9 }}>
+              {mediaResults.map((item) => (
+                <button key={item.id} type="button" onClick={() => playMediaItem(item)} style={{ minWidth: 0, display: "flex", flexDirection: mediaSearchMode === "grid" ? "column" : "row", gap: 8, textAlign: "left", padding: 7, border: "1px solid rgba(255,255,255,.09)", borderRadius: 9, background: "#11191e", color: "#edf1ee", cursor: "pointer" }}>
+                  {item.thumb
+                    ? <img src={item.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: mediaSearchMode === "grid" ? "100%" : 112, height: mediaSearchMode === "grid" ? 78 : 64, objectFit: "cover", borderRadius: 6, background: "#080d11", flexShrink: 0 }} />
+                    : <div style={{ width: mediaSearchMode === "grid" ? "100%" : 112, height: mediaSearchMode === "grid" ? 78 : 64, display: "grid", placeItems: "center", background: "#080d11", borderRadius: 6, color: "#d9a24f", flexShrink: 0 }}>▶</div>}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{item.title}</div>
+                    <div style={{ marginTop: 5, fontSize: 9, color: "#83918f", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.channel || "Media"}{item.dur ? " · " + item.dur : ""}</div>
+                    <div style={{ marginTop: 6, fontSize: 9, color: "#d9a24f", fontWeight: 800 }}>▶ PUTAR</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+            {mediaNext && <button type="button" disabled={mediaLoading} onClick={() => void searchMedia(mediaNext)} style={{ width: "100%", marginTop: 10, padding: 10, border: "1px solid rgba(217,162,79,.35)", borderRadius: 8, color: "#e7c17f", background: "#151d22", cursor: "pointer", fontSize: 10, fontWeight: 800 }}>{mediaLoading ? "Memuat…" : "MUAT HASIL BERIKUTNYA"}</button>}
+            {mediaLoading && <div style={{ padding: 14, textAlign: "center", color: "#d9a24f", fontSize: 10 }}>Mencari media…</div>}
+          </div>
+          <footer style={{ padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.08)", color: "#657571", fontSize: 9, lineHeight: 1.5 }}>
+            YouTube dan Bilibili · URL langsung untuk stream IPTV / HLS M3U8.
+          </footer>
+        </section>
       )}
       {showHud && (
         <Hud
