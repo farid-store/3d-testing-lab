@@ -9,8 +9,8 @@ import type { Group, Mesh } from "three";
 export type AgentId = "market" | "research" | "strategy" | "risk" | "education" | "lounge";
 
 const targets: Record<AgentId, [number, number, number]> = {
-  market: [-7.4, 0.7, -4.8], research: [-3.7, 0.7, -4.8], strategy: [0, 0.7, -4.8],
-  risk: [3.7, 0.7, -4.8], education: [7.4, 0.7, -4.8], lounge: [8.2, 0.7, 4.8],
+  market: [0, 0.7, -5.2], research: [0, 0.7, -2.8], strategy: [0, 0.7, -0.4],
+  risk: [0, 0.7, 2], education: [0, 0.7, 4.4], lounge: [8.2, 0.7, 4.8],
 };
 
 function Controls({ focusAgent }: { focusAgent: AgentId | null }) {
@@ -160,6 +160,7 @@ function Room({ onSelect }: { onSelect: (id: AgentId) => void }) {
     {/* Expanded office floor; only rear and left perimeter walls remain (L-shaped). */}
     <Box position={[0,-.22,0]} size={[25,.42,18]} color="#c99c69" roughness={.92}/>
     <Box position={[0,.01,0]} size={[24.65,.08,17.65]} color="#e8d2ae" roughness={.88}/>
+    {Array.from({length:22},(_,i)=><Box key={i} position={[0,.055,-8.2+i*.78]} size={[24.35,.012,.018]} color={i%2 ? "#d7bd98" : "#d1b48a"} roughness={1}/>)}
     <Box position={[0,2.2,-8.85]} size={[25,4.4,.22]} color="#e8e0d1" roughness={.94}/>
     <Box position={[-12.35,2.2,0]} size={[.22,4.4,17.8]} color="#e7dfd0" roughness={.94}/>
     {[-10,-6,-2,2,6,10].map(x=><Window key={x} position={[x,2.35,-8.69]} width={1.75}/>)}
