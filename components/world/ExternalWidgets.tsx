@@ -4,7 +4,25 @@ import { Html } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import { useWorld } from "./context";
 
-export function TradingViewEmbed({ attributes, position, width, height, distanceFactor = 1 }: {
+const tradingViewModules = new Map<string, Promise<void>>();
+
+function loadTradingViewModule(src: string) {
+  if (!tradingViewModules.has(src)) {
+    const promise = new Promise<void>((resolve, reject) => {
+      const moduleScript = document.createElement("script");
+      moduleScript.type = "module";
+      moduleScript.src = src;
+      moduleScript.onload = () => resolve();
+      moduleScript.onerror = () => reject(new Error("Modul TradingView gagal dimuat."));
+      document.head.appendChild(moduleScript);
+    });
+    tradingViewModules.set(src, promise);
+    void promise.catch(() => tradingViewModules.delete(src));
+  }
+  return tradingViewModules.get(src)!;
+}
+
+export function TradingViewEmbed({ element, script, attributes, position, width, height, distanceFactor = 1 }: {
   element: "tv-advanced-chart" | "tv-economic-calendar";
   script: string;
   attributes: Record<string, string>;
@@ -14,78 +32,46 @@ export function TradingViewEmbed({ attributes, position, width, height, distance
   distanceFactor?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const symbol = attributes.symbol || "OANDA:XAUUSD";
-  const interval = attributes.interval || "15";
-  const timezone = attributes.timezone || "Asia/Jakarta";
-  const theme = attributes.theme || "dark";
-  const locale = attributes.locale || "en";
+  const attributesKey = JSON.stringify(attributes);
 
   useEffect(() => {
     const host = containerRef.current;
     if (!host) return;
 
-    host.replaceChildren();
+    let cancelled = false;
+    const widget = document.createElement(element);
+    widget.style.cssText = "display:block;width:100%;height:100%;min-width:0;min-height:0;";
+    const values = JSON.parse(attributesKey) as Record<string, string>;
+    for (const [name, value] of Object.entries(values)) {
+      if (value !== undefined && value !== null) widget.setAttribute(name, String(value));
+    }
 
-    const root = document.createElement("div");
-    root.className = "tradingview-widget-container";
-    root.style.cssText = "width:100%;height:100%;overflow:hidden;background:#0b1216;";
+    const placeholder = document.createElement("div");
+    placeholder.textContent = element === "tv-economic-calendar"
+      ? "Memuat kalender ekonomi…"
+      : "Memuat chart TradingView…";
+    placeholder.style.cssText = "display:grid;place-items:center;width:100%;height:100%;color:#aebbb8;background:#0b1216;font:12px Arial,sans-serif;";
+    widget.appendChild(placeholder);
+    host.replaceChildren(widget);
 
-    const widget = document.createElement("div");
-    widget.className = "tradingview-widget-container__widget";
-    widget.style.cssText = "width:100%;height:calc(100% - 18px);";
-
-    const attribution = document.createElement("div");
-    attribution.className = "tradingview-widget-copyright";
-    attribution.style.cssText = "height:18px;line-height:18px;overflow:hidden;text-align:right;white-space:nowrap;font:10px Arial,sans-serif;color:#8b999c;background:#0b1216;";
-    const link = document.createElement("a");
-    link.href = "https://www.tradingview.com/symbols/" + encodeURIComponent(symbol.replace(/:/g, "-")) + "/";
-    link.target = "_blank";
-    link.rel = "noopener nofollow";
-    link.style.color = "#8b999c";
-    link.textContent = symbol + " chart";
-    attribution.append(link, document.createTextNode(" by TradingView"));
-
-    const script = document.createElement("script");
-    script.type = "text/javascript";
-    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-    script.async = true;
-    script.textContent = JSON.stringify({
-      autosize: true,
-      symbol,
-      interval,
-      timezone,
-      theme,
-      style: "1",
-      locale,
-      allow_symbol_change: false,
-      calendar: false,
-      details: false,
-      hide_side_toolbar: true,
-      hide_top_toolbar: false,
-      hotlist: false,
-      save_image: false,
-      withdateranges: true,
-      support_host: "https://www.tradingview.com",
+    void loadTradingViewModule(script).catch(() => {
+      if (cancelled || !host.isConnected) return;
+      placeholder.textContent = "TradingView gagal dimuat. Periksa koneksi atau pemblokir konten.";
+      placeholder.style.color = "#d2a65f";
     });
-    script.onerror = () => {
-      if (!host.isConnected) return;
-      widget.textContent = "TradingView gagal dimuat. Periksa koneksi atau pemblokir konten.";
-      widget.style.cssText += "display:grid;place-items:center;color:#d2a65f;font:12px Arial,sans-serif;";
-    };
-
-    root.append(widget, attribution, script);
-    host.replaceChildren(root);
 
     return () => {
+      cancelled = true;
       host.replaceChildren();
     };
-  }, [symbol, interval, timezone, theme, locale]);
+  }, [element, script, attributesKey]);
 
   return (
     <Html transform occlude position={position} distanceFactor={distanceFactor} zIndexRange={[40, 0]}>
       <div
         ref={containerRef}
         style={{
+          display: "block",
           width,
           height,
           minWidth: 0,
