@@ -149,39 +149,74 @@ function LoungeSofa({ position }: { position: [number,number,number] }) {
 }
 
 function Room({ onSelect }: { onSelect: (id: AgentId) => void }) {
-  const zones: { id: AgentId; pos: [number,number,number]; tint: string }[] = [
-    {id:"market",pos:[-5.2,0,-3.5],tint:"#77a8a4"},
-    {id:"research",pos:[0,0,-4.4],tint:"#e5b36f"},
-    {id:"strategy",pos:[5.1,0,-3.3],tint:"#86b7c2"},
-    {id:"risk",pos:[-4.9,0,2.5],tint:"#d99b6b"},
-    {id:"education",pos:[0,0,2.8],tint:"#8cae91"},
-    {id:"lounge",pos:[5,0,2.4],tint:"#a99ac6"},
+  const rows: { id: AgentId; z: number; tint: string }[] = [
+    { id: "market", z: -6.1, tint: "#77a8a4" },
+    { id: "research", z: -3.05, tint: "#e5b36f" },
+    { id: "strategy", z: 0, tint: "#86b7c2" },
+    { id: "risk", z: 3.05, tint: "#d99b6b" },
+    { id: "education", z: 6.1, tint: "#8cae91" },
   ];
   return <group>
-    <Box position={[0,-.22,0]} size={[19,.42,14]} color="#d9b47e"/>
-    <Box position={[0,.01,0]} size={[18.65,.08,13.65]} color="#ecd5ad"/>
-    <Box position={[0,2.2,-6.85]} size={[19,4.4,.22]} color="#e8e0d1"/>
-    <Box position={[-9.35,2.2,0]} size={[.22,4.4,13.8]} color="#e7dfd0"/>
-    <Box position={[9.35,2.2,0]} size={[.22,4.4,13.8]} color="#d9e7df"/>
-    {[-7,-3.5,0,3.5,7].map(x=><Window key={x} position={[x,2.35,-6.69]} width={1.55}/>)}
-    <Box position={[0,3.5,-6.68]} size={[2.6,.75,.12]} color="#815334"/>
-    <Box position={[0,3.5,-6.59]} size={[2.25,.5,.035]} color="#f3c36e"/>
-    <Plant position={[-8.2,.05,-5.6]}/><Plant position={[8.3,.05,-5.5]}/><Plant position={[-8.1,.05,5.5]}/><Plant position={[8.25,.05,5.4]}/>
-    {zones.map(z=><group key={z.id}>
-      <mesh position={[z.pos[0],.035,z.pos[2]]} onClick={(e)=>{e.stopPropagation();onSelect(z.id);}}>
-        <boxGeometry args={[3.3,.035,2.7]}/><meshStandardMaterial color="#d7e4dc" roughness={1}/>
+    {/* One continuous office floor with an open-front/open-right L-shaped shell */}
+    <Box position={[0,-.24,0]} size={[25,.46,19]} color="#c9a77b"/>
+    <Box position={[0,.015,0]} size={[24.65,.08,18.65]} color="#eee5d5" roughness={.96}/>
+    <Box position={[0,2.35,-9.38]} size={[25,4.7,.24]} color="#e8e0d1"/>
+    <Box position={[-12.38,2.35,0]} size={[.24,4.7,19]} color="#e7dfd0"/>
+    {/* Glazed rear elevation */}
+    {[-10,-6,-2,2,6,10].map(x=><Window key={x} position={[x,2.35,-9.22]} width={2.2}/>)}
+    <Box position={[0,3.75,-9.2]} size={[3.1,.7,.12]} color="#815334"/>
+    <Box position={[0,3.75,-9.12]} size={[2.75,.46,.035]} color="#f3c36e"/>
+    <Plant position={[-11,.05,-8.2]}/><Plant position={[-11,.05,8.1]}/>
+    {/* Five paired workbench rows: two complete computer seats per department */}
+    {rows.map((r)=><group key={r.id}>
+      <mesh position={[-5.2,.065,r.z]} onClick={(e)=>{e.stopPropagation();onSelect(r.id);}}>
+        <boxGeometry args={[5.2,.035,2.65]}/><meshStandardMaterial color="#dce8df" roughness={1}/>
       </mesh>
-      <Desk position={z.pos} agentId={z.id} onSelect={onSelect} tint={z.tint}/>
+      <WorkstationPair position={[-5.2,0,r.z]} agentId={r.id} onSelect={onSelect} tint={r.tint}/>
     </group>)}
-    <MeetingTable position={[0,0,-.5]}/>
-    <Arcade position={[-7.3,.05,-2.2]} color="#e78caa"/>
-    <Arcade position={[-8.1,.05,-2.2]} color="#8e79c6"/>
-    <LoungeSofa position={[6.8,.05,2.4]}/>
-    <LoungeSofa position={[6.8,.05,4.1]}/>
-    <Box position={[6.8,.45,3.25]} size={[.8,.12,.65]} color="#d5ad78"/>
-    <Box position={[0,.28,5.8]} size={[2.2,.12,1.2]} color="#6da7d0"/>
-    {[-.9,.9].map(x=><Box key={x} position={[x,.12,5.8]} size={[.07,.25,1]} color="#586f83"/>)}
-    <Box position={[0,1.8,6.72]} size={[4,.12,.18]} color="#b18b62"/>
+    {/* Central collaboration hub */}
+    <MeetingTable position={[1.1,0,-1.7]}/>
+    <Box position={[1.1,.9,-1.7]} size={[.9,.08,.12]} color="#d9bd8d"/>
+    {/* Entertainment room: arcade cabinets and soft seating */}
+    <Box position={[7.8,.045,-6.3]} size={[7.8,.07,5.1]} color="#d9e8df"/>
+    <Box position={[4.0,1.35,-6.3]} size={[.12,2.7,5.2]} color="#c4d5ca"/>
+    <Box position={[7.8,1.35,-8.82]} size={[7.8,2.7,.12]} color="#c4d5ca"/>
+    <Arcade position={[5.0,.08,-7.4]} color="#e78caa"/>
+    <Arcade position={[6.0,.08,-7.4]} color="#8e79c6"/>
+    <Arcade position={[7.0,.08,-7.4]} color="#78a9c6"/>
+    <LoungeSofa position={[9.2,.08,-6.7]}/>
+    <LoungeSofa position={[9.2,.08,-5.2]}/>
+    {/* TV / relaxation room */}
+    <Box position={[7.8,.05,-.2]} size={[7.8,.07,5.5]} color="#e5e9e5"/>
+    <Box position={[4.0,1.3,-.2]} size={[.12,2.6,5.5]} color="#d2d9d2"/>
+    <Box position={[7.8,1.3,2.52]} size={[7.8,2.6,.12]} color="#d2d9d2"/>
+    <Box position={[10.9,1.55,-2.72]} size={[2.4,1.45,.14]} color="#35434a" roughness={.35}/>
+    <Box position={[10.9,1.55,-2.63]} size={[2.15,1.2,.025]} color="#83b8c3" roughness={.25}/>
+    <LoungeSofa position={[7.0,.08,-.1]}/>
+    <LoungeSofa position={[9.2,.08,1.1]}/>
+    <Box position={[8.4,.48,.5]} size={[.9,.12,.7]} color="#c8a477"/>
+    {/* Dining room with communal table and chairs */}
+    <Box position={[7.8,.05,5.8]} size={[7.8,.07,5.5]} color="#eee1c9"/>
+    <Box position={[4.0,1.3,5.8]} size={[.12,2.6,5.5]} color="#d6c8b2"/>
+    <Box position={[7.8,1.3,8.52]} size={[7.8,2.6,.12]} color="#d6c8b2"/>
+    <Box position={[8.5,.85,5.8]} size={[3.2,.14,1.35]} color="#b98c61"/>
+    {[-1.1,1.1].map(x=><group key={x} position={[8.5+x,0,5.8]}>
+      <Box position={[0,.43,-1.05]} size={[.55,.12,.55]} color="#86a997"/>
+      <Box position={[0,.23,-1.05]} size={[.07,.42,.07]} color="#b18b62"/>
+      <Box position={[0,.43,1.05]} size={[.55,.12,.55]} color="#86a997"/>
+      <Box position={[0,.23,1.05]} size={[.07,.42,.07]} color="#b18b62"/>
+    </group>)}
+    <Box position={[11.2,.55,5.8]} size={[.9,1.05,.8]} color="#e2d3bc"/>
+    <Box position={[11.2,1.12,5.8]} size={[.95,.08,.85]} color="#9b7958"/>
+    {/* Restroom cubicle, clearly separated from dining */}
+    <Box position={[7.8,.05,9.0]} size={[7.8,.07,0.2]} color="#dce8e3"/>
+    <Box position={[4.0,1.2,8.95]} size={[.12,2.4,.25]} color="#d5e0da"/>
+    <Box position={[11.65,1.2,8.95]} size={[.12,2.4,.25]} color="#d5e0da"/>
+    <Box position={[8.1,1.2,8.85]} size={[.12,2.4,.2]} color="#d5e0da"/>
+    <Box position={[10.0,.48,8.55]} size={[.7,.9,.7]} color="#f7f7f1" roughness={.35}/>
+    <Box position={[10.0,.95,8.55]} size={[.76,.12,.76]} color="#b8d2cc" roughness={.3}/>
+    <Box position={[11.0,.55,8.55]} size={[.55,1.0,.55]} color="#f3f0e8" roughness={.4}/>
+    <Plant position={[11.5,.05,-8.0]} scale={.8}/>
   </group>;
 }
 
