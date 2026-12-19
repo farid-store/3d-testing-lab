@@ -14,7 +14,7 @@ import { Office } from "./world/Office";
 import { Characters } from "./world/Characters";
 import { Hud, TvPanel } from "./world/Hud";
 import { CssBridge } from "./world/cssLayer";
-import { screenView } from "./world/markets";
+import { defaultCfg, pairLabel, screenView } from "./world/markets";
 import type { Focus } from "./world/Hud";
 
 export type { AgentId } from "./world/layout";
@@ -181,6 +181,7 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
   const [focus, setFocus] = useState<Focus>({ type: "all" });
   const [info, setInfo] = useState<{ room: string; act: string } | null>(null);
   const [cssRoot, setCssRoot] = useState<HTMLDivElement | null>(null);
+  const [showMonitorMenu, setShowMonitorMenu] = useState(false);
   const [portfolio, setPortfolio] = useState<PortfolioSnapshot | null>(null);
   const [portfolioError, setPortfolioError] = useState<string | null>("Menghubungkan ke Golden Break Capital…");
 
@@ -267,6 +268,60 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
       )}
       {!showHud && (
         <>
+          <button
+            type="button"
+            aria-expanded={showMonitorMenu}
+            aria-label="Pilih POV monitor trading"
+            onClick={() => { setShowMonitorMenu((v) => !v); setSel(null); }}
+            style={{
+              position: "absolute", top: 72, right: 132, zIndex: 12,
+              display: "inline-flex", alignItems: "center", gap: 8,
+              padding: "10px 14px", border: "1px solid rgba(255,255,255,.82)",
+              borderRadius: 11, background: showMonitorMenu ? "rgba(241,163,61,.98)" : "rgba(39,49,54,.96)",
+              color: showMonitorMenu ? "#1f2a2e" : "#fff",
+              boxShadow: "0 7px 20px rgba(37,57,53,.18)",
+              fontSize: 12, fontWeight: 700, cursor: "pointer",
+            }}
+          >
+            ◉ Monitor POV
+          </button>
+          {showMonitorMenu && (
+            <div style={{
+              position: "absolute", top: 122, right: 18, zIndex: 13,
+              width: 310, maxWidth: "calc(100% - 36px)",
+              maxHeight: "calc(100% - 142px)", overflowY: "auto",
+              padding: 14, border: "1px solid rgba(31,42,46,.12)",
+              borderRadius: 12, background: "rgba(250,248,242,.97)",
+              color: "#1f2a2e", boxShadow: "0 8px 28px rgba(31,42,46,.2)",
+              fontFamily: "inherit", fontSize: 12,
+            }}>
+              <div style={{ fontWeight: 800, marginBottom: 4 }}>Pilih monitor trading</div>
+              <div style={{ opacity: .65, marginBottom: 10 }}>Kamera akan bergerak ke depan monitor yang dipilih.</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
+                {Array.from({ length: 5 }, (_, row) => ["a", "b"].map((side) => {
+                  const id = `${row}_${side}`;
+                  const cfg = ui.monCfg[id] ?? defaultCfg(id);
+                  const label = pairLabel(cfg.symbol);
+                  return (
+                    <button key={id} type="button"
+                      onClick={() => { setFocus({ type: "screen", id: `mon_${id}` }); setSel(null); setShowMonitorMenu(false); }}
+                      style={{
+                        textAlign: "left", padding: "9px 10px", borderRadius: 8,
+                        border: "1px solid rgba(31,42,46,.16)", background: "#fff",
+                        color: "#1f2a2e", cursor: "pointer", font: "inherit",
+                      }}>
+                      <span style={{ display: "block", fontWeight: 800 }}>{label}</span>
+                      <span style={{ display: "block", opacity: .6, fontSize: 10 }}>Monitor {row + 1} · {side.toUpperCase()}</span>
+                    </button>
+                  );
+                }))}
+              </div>
+              <button type="button" onClick={() => setShowMonitorMenu(false)}
+                style={{ marginTop: 10, width: "100%", padding: "7px 10px", borderRadius: 8,
+                  border: "1px solid rgba(31,42,46,.16)", background: "transparent",
+                  color: "#1f2a2e", cursor: "pointer", font: "inherit" }}>Tutup</button>
+            </div>
+          )}
           <button
             type="button"
             aria-label="Buka YouTube TV"
