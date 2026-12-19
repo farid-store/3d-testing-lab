@@ -256,8 +256,8 @@ export function MediaScreen({ position }: { position: [number, number, number] }
   };
 
   return (
-    <Html transform occlude position={position} distanceFactor={0.95} zIndexRange={[40, 0]}>
-      <div style={{ width: 800, height: 455, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: ui.tv.on && mediaUrl ? "auto" : "none" }}>
+    <Html transform occlude position={position} distanceFactor={1} zIndexRange={[40, 0]}>
+      <div style={{ width: 190, height: 108, position: "relative", overflow: "hidden", border: "1px solid #45565b", borderRadius: 3, background: "#080d11", pointerEvents: ui.tv.on && mediaUrl ? "auto" : "none" }}>
         {!ui.tv.on
           ? <div style={{ width: "100%", height: "100%", background: "#030608" }} />
           : embed

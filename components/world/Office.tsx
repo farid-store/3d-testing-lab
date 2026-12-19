@@ -243,7 +243,7 @@ function MediaRoom() {
       <group position={[8.6, 1.35, -4.77]}>
         <Interactive
           id="tv" label="TV ruang media" hint={ui.tv.on ? "klik untuk membuka remote media" : "TV mati — klik untuk menyalakan"}
-          onActivate={() => api.setUI((u) => ({ ...u, tv: { ...u.tv, on: true } }))}
+          onActivate={() => { api.setSel({ kind: "object", id: "tv" }); api.setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); }}
           box={{ size: [1.95, 1.12, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.9, 1.08, 0.06]} mat={M.dark} cast={false} />

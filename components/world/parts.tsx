@@ -322,7 +322,7 @@ export function Monitor({ position, yaw = 0, id }: { position: V3; yaw?: number;
         <Box position={[0, 0.36, 0]} size={[0.62, 0.38, 0.03]} mat={M.dark} cast={false} />
         {!near && <mesh position={[0, 0.36, 0.0165]} material={on ? scr.mon.mat : M.screenOff}><planeGeometry args={[0.57, 0.33]} /></mesh>}
       </Interactive>
-      {on && near && <TradingViewEmbed key={symbol} element="tv-advanced-chart" script="https://www.tradingview-widget.com/w/en/tv-advanced-chart.js" attributes={{ symbol, interval: "15", theme: "dark", timezone: "Asia/Jakarta", locale: "en" }} position={[0, 0.36, 0.0165]} width={570} height={330} distanceFactor={0.4} />}
+      {on && near && <TradingViewEmbed key={symbol} element="tv-advanced-chart" script="https://www.tradingview-widget.com/w/en/tv-advanced-chart.js" attributes={{ symbol, interval: "15", theme: "dark", timezone: "Asia/Jakarta", locale: "en" }} position={[0, 0.36, 0.0165]} width={570} height={330} distanceFactor={0.1} />}
     </group>
   );
 }
