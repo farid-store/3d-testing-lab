@@ -6,7 +6,7 @@
 // tetap tertutup objek 3D yang ada di depannya.
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { DoubleSide, NoBlending, Quaternion, Scene, Vector3 } from "three";
@@ -103,24 +103,18 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
   const obj = useMemo(() => new CSS3DObject(el), [el]);
   const st = useRef({ key: "", t: 0 });
   const contentRef = useRef(content);
-  const portalRoot = useRef<Root | null>(null);
   contentRef.current = content;
 
+  // Portfolio wall hanya berisi tampilan informasi (tanpa interaksi React).
+  // Render sebagai HTML statis agar tidak membuat React root kedua di dalam R3F Canvas.
   useEffect(() => {
-    if (portal == null) return;
-    const root = createRoot(el);
-    portalRoot.current = root;
-    return () => { portalRoot.current = null; root.unmount(); };
-  }, [el]);
-
-  useEffect(() => {
-    if (portal != null) portalRoot.current?.render(portal);
-  }, [portal]);
+    el.innerHTML = portal == null ? "" : renderToStaticMarkup(portal);
+  }, [el, portal]);
 
   useEffect(() => {
     if (!scene) return;
     scene.add(obj);
-    return () => { scene.remove(obj); if (portal == null) el.innerHTML = ""; el.remove(); st.current.key = ""; };
+    return () => { scene.remove(obj); el.innerHTML = ""; el.remove(); st.current.key = ""; };
   }, [scene, obj, el]);
 
   useFrame((_, dt) => {
