@@ -266,6 +266,14 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
           onOpenTv={() => { setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); setFocus({ type: "room", id: "media" }); setSel({ kind: "object", id: "tv" }); }}
         />
       )}
+      {!showHud && inScreen && (
+        <button type="button" onClick={exitScreen}
+          style={{ position:"absolute", bottom:18, left:"50%", transform:"translateX(-50%)", zIndex:20,
+            padding:"10px 16px", border:"1px solid rgba(255,255,255,.3)", borderRadius:10,
+            background:"rgba(31,42,46,.94)", color:"#fff", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          Keluar dari fokus · Esc
+        </button>
+      )}
       {!showHud && (
         <>
           <button
