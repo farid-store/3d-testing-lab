@@ -133,6 +133,7 @@ function Ticker() {
 }
 
 function TradingFloor() {
+  const api = useWorld();
   return (
     <group>
       {ROW_Z.map((_, r) => <BenchRow key={r} r={r} />)}
