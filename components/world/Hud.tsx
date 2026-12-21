@@ -35,7 +35,7 @@ function Row({ children }: { children: ReactNode }) {
 }
 
 /* ───────────── YouTube ───────────── */
-interface YtItem { id: string; title: string; channel: string; thumb: string; live: boolean }
+interface MediaItem { id: string; title: string; channel: string; thumb: string; live: boolean; duration?: string; source: "youtube" | "bilibili" }
 
 /** Menerima link (watch, youtu.be, live, shorts, embed) atau ID 11 karakter. */
 export function parseYouTubeId(text: string): string | null {
@@ -55,27 +55,48 @@ export function parseYouTubeId(text: string): string | null {
 export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UIState) => UIState) => void; onFocus: () => void }) {
   const [q, setQ] = useState("");
   const [live, setLive] = useState(false);
-  const [items, setItems] = useState<YtItem[]>([]);
+  const [provider, setProvider] = useState<"youtube" | "bilibili" | "hls">("youtube");
+  const [view, setView] = useState<"list" | "grid">("list");
+  const [items, setItems] = useState<MediaItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const v = ui.tv.video;
 
-  const play = (id: string, title: string, thumb: string) =>
-    setUI((u) => ({ ...u, tv: { ...u.tv, on: true, video: { id, title, thumb } } }));
+  const play = (id: string, title: string, thumb: string, source: "youtube" | "bilibili" | "hls" = "youtube", url?: string) =>
+    setUI((u) => ({ ...u, tv: { ...u.tv, on: true, video: { id, title, thumb, source, ...(url ? { url } : {}) } } }));
 
   async function search(e?: FormEvent) {
     e?.preventDefault();
     const text = q.trim();
     if (!text) return;
-    const id = parseYouTubeId(text);
-    if (id) { play(id, "Video YouTube (dari link)", `https://i.ytimg.com/vi/${id}/mqdefault.jpg`); setMsg(null); return; }
+    if (provider === "hls") {
+      try {
+        const url = new URL(text);
+        if (url.protocol !== "https:" || !/\\.m3u8$/i.test(url.pathname)) throw new Error("Tempel URL HTTPS yang berakhir dengan .m3u8.");
+        setItems([]);
+        play(url.toString(), "Live stream HLS", "", "hls", url.toString());
+        setMsg("Stream dikirim ke TV. Pemutaran bergantung pada izin dan ketersediaan sumber.");
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : "URL HLS tidak valid.");
+      }
+      return;
+    }
+    if (provider === "bilibili") {
+      const bvid = text.match(/BV[\\w]{10}/i)?.[0];
+      if (bvid) { play(bvid, "Video Bilibili (dari link)", "", "bilibili"); setItems([]); setMsg(null); return; }
+    } else {
+      const id = parseYouTubeId(text);
+      if (id) { play(id, "Video YouTube (dari link)", `https://i.ytimg.com/vi/${id}/mqdefault.jpg`); setItems([]); setMsg(null); return; }
+    }
     setBusy(true); setMsg(null);
     try {
-      const r = await fetch(`/api/youtube/search?q=${encodeURIComponent(text)}${live ? "&live=1" : ""}`);
+      const endpoint = provider === "bilibili" ? "/api/bilibili/search" : "/api/youtube/search";
+      const query = provider === "bilibili" ? `?q=${encodeURIComponent(text)}` : `?q=${encodeURIComponent(text)}${live ? "&live=1" : ""}`;
+      const r = await fetch(`${endpoint}${query}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Pencarian gagal");
-      setItems(j.items as YtItem[]);
-      if (!j.items.length) setMsg("Tidak ada hasil yang bisa diputar (hanya video yang boleh di-embed).");
+      setItems((j.items as Omit<MediaItem, "source">[]).map((item) => ({ ...item, source: provider })));
+      if (!j.items.length) setMsg("Tidak ada hasil yang bisa diputar.");
     } catch (err) {
       setItems([]);
       setMsg(err instanceof Error ? err.message : "Pencarian gagal");
@@ -88,7 +109,7 @@ export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UI
       {v && ui.tv.on && (
         <div style={{ display: "flex", gap: 8, marginTop: 8, padding: 6, borderRadius: 8, background: "rgba(31,42,46,.07)", alignItems: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={v.thumb} alt="" width={64} height={36} style={{ borderRadius: 4, objectFit: "cover" }} />
+          {v.thumb && <img src={v.thumb} alt="" width={64} height={36} style={{ borderRadius: 4, objectFit: "cover" }} />}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ opacity: 0.65 }}>Sedang diputar</div>
             <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title}</div>
@@ -98,35 +119,61 @@ export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UI
       <Row>
         <button style={btn(ui.tv.on)} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, on: !u.tv.on } }))}>{ui.tv.on ? "Matikan TV" : "Nyalakan TV"}</button>
         {v && <button style={btn()} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, video: null } }))}>Stop video</button>}
-        {v && <button style={btn(ui.tv.muted)} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, muted: !u.tv.muted } }))}>{ui.tv.muted ? "Suara mati" : "Suara nyala"}</button>}
+        {v && (!v.source || v.source === "youtube") && <button style={btn(ui.tv.muted)} onClick={() => setUI((u) => ({ ...u, tv: { ...u.tv, muted: !u.tv.muted } }))}>{ui.tv.muted ? "Suara mati" : "Suara nyala"}</button>}
         {v && ui.tv.on && <button style={btn()} onClick={onFocus}>Fokus layar</button>}
       </Row>
 
+      <Row>
+        {(["youtube", "bilibili", "hls"] as const).map((item) => (
+          <button key={item} style={btn(provider === item)} onClick={() => { setProvider(item); setItems([]); setMsg(null); }}>
+            {item === "youtube" ? "YouTube" : item === "bilibili" ? "Bilibili" : "HLS / M3U8"}
+          </button>
+        ))}
+      </Row>
       <form onSubmit={search} style={{ display: "flex", gap: 6, marginTop: 10 }}>
-        <input style={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari YouTube atau tempel link…" aria-label="Cari video YouTube" />
-        <button type="submit" style={btn(true)} disabled={busy}>{busy ? "…" : "Cari"}</button>
+        <input style={input} value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder={provider === "hls" ? "Tempel URL HTTPS .m3u8…" : provider === "bilibili" ? "Cari Bilibili atau tempel link BV…" : "Cari YouTube atau tempel link…"}
+          aria-label={provider === "hls" ? "URL stream HLS" : `Pencarian ${provider}`} />
+        <button type="submit" style={btn(true)} disabled={busy}>{busy ? "…" : provider === "hls" ? "Putar" : "Cari"}</button>
       </form>
-      <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, cursor: "pointer" }}>
-        <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Hanya siaran live
-      </label>
+      {provider === "youtube" && (
+        <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, cursor: "pointer" }}>
+          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Hanya siaran live
+        </label>
+      )}
 
       {msg && <div style={{ marginTop: 8, color: "#a3402f" }}>{msg}</div>}
       {items.length > 0 && (
-        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto" }}>
-          {items.map((it) => (
-            <button key={it.id} onClick={() => play(it.id, it.title, it.thumb)} style={{ ...btn(v?.id === it.id), display: "flex", gap: 8, textAlign: "left", whiteSpace: "normal", alignItems: "flex-start", padding: 6 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={it.thumb} alt="" width={120} height={68} style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0 }} />
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontWeight: 600 }}>{it.title}</span>
-                <span style={{ display: "block", opacity: 0.7, fontWeight: 500 }}>{it.channel}</span>
-                {it.live && <span style={{ display: "inline-block", marginTop: 2, padding: "0 5px", borderRadius: 4, background: "#d94a4a", color: "#fff", fontSize: 10 }}>LIVE</span>}
-              </span>
-            </button>
-          ))}
-        </div>
+        <>
+          <Row>
+            <span style={{ alignSelf: "center", opacity: 0.65 }}>Tampilan hasil</span>
+            <button style={btn(view === "list")} onClick={() => setView("list")}>List</button>
+            <button style={btn(view === "grid")} onClick={() => setView("grid")}>Grid</button>
+          </Row>
+          <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: view === "grid" ? "repeat(2,minmax(0,1fr))" : "1fr", gap: 7, maxHeight: 320, overflowY: "auto" }}>
+            {items.map((it) => (
+              <button key={it.id} onClick={() => play(it.id, it.title, it.thumb, it.source)} style={{
+                ...btn(v?.id === it.id), display: "flex", flexDirection: view === "grid" ? "column" : "row",
+                gap: 8, textAlign: "left", whiteSpace: "normal", alignItems: "flex-start", padding: 7, minWidth: 0,
+              }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={it.thumb} alt="" width={view === "grid" ? "100%" : 120} height={view === "grid" ? 86 : 68} style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0 }} />
+                <span style={{ minWidth: 0, width: "100%" }}>
+                  <span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{it.title}</span>
+                  <span style={{ display: "block", opacity: 0.7, fontWeight: 500 }}>{it.channel} · {it.source === "youtube" ? "YouTube" : "Bilibili"}</span>
+                  <span style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 3 }}>
+                    {it.duration && <span style={{ fontSize: 10, opacity: 0.75 }}>{it.duration}</span>}
+                    {it.live && <span style={{ display: "inline-block", padding: "0 5px", borderRadius: 4, background: "#d94a4a", color: "#fff", fontSize: 10 }}>LIVE</span>}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
-      {!items.length && !msg && <div style={{ opacity: 0.65, marginTop: 8 }}>Ketik kata kunci lalu Cari, atau tempel link video/live YouTube. Video tampil langsung di layar TV 3D.</div>}
+      {!items.length && !msg && <div style={{ opacity: 0.65, marginTop: 8 }}>
+        {provider === "hls" ? "Stream HLS diputar melalui proxy HTTPS tervalidasi. Pastikan Anda memiliki izin untuk mengakses stream." : provider === "bilibili" ? "Cari video Bilibili atau tempel link BV. Beberapa video mungkin dibatasi wilayah atau login." : "Ketik kata kunci lalu Cari, atau tempel link video/live YouTube."}
+      </div>}
     </>
   );
 }
