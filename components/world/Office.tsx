@@ -196,7 +196,14 @@ function MeetingRoom() {
           box={{ size: [1.75, 1.02, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.7, 0.98, 0.05]} mat={M.dark} cast={false} />
-          <mesh position={[0, 0, 0.0275]} material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
+          <group position={[0, 0, 0.0275]}>
+            <CssScreen
+              worldW={1.62} worldH={0.9} px={[960, 540]} near={12}
+              content={ui.disp.on ? { kind: "calendar", key: "economic-calendar" } : null}
+            >
+              <mesh material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
+            </CssScreen>
+          </group>
         </Interactive>
       </group>
       <HubBoard
@@ -306,7 +313,13 @@ function MediaRoom() {
           <group position={[0, 0, 0.0325]}>
             <CssScreen
               worldW={1.8} worldH={1.0} px={[1280, 720]}
-              content={ui.tv.on && ui.tv.video ? { kind: "youtube", id: ui.tv.video.id, muted: ui.tv.muted, key: `${ui.tv.video.id}|${ui.tv.muted}` } : null}
+              content={ui.tv.on && ui.tv.video ? (
+                ui.tv.video.source === "hls"
+                  ? { kind: "hls", url: ui.tv.video.url || ui.tv.video.id, key: `hls:${ui.tv.video.url || ui.tv.video.id}` }
+                  : ui.tv.video.source === "bilibili"
+                    ? { kind: "bilibili", id: ui.tv.video.id, key: `bili:${ui.tv.video.id}` }
+                    : { kind: "youtube", id: ui.tv.video.id, muted: ui.tv.muted, key: `yt:${ui.tv.video.id}|${ui.tv.muted}` }
+              ) : null}
             >
               <mesh material={scr.tv.mat}><planeGeometry args={[1.8, 1.0]} /></mesh>
             </CssScreen>
