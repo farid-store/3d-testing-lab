@@ -28,9 +28,10 @@ type Signal = {
 // Nama field yang dicoba (urut) untuk riwayat signal pada payload sumber.
 const SIGNAL_KEYS = ["signals", "recentSignals", "recentTrades", "trades", "history"];
 const num = (v: unknown): number | null => {
-  const n = typeof v === "string" ? Number(v) : v;
+  const n = typeof v === "string" && v.trim() ? Number(v) : v;
   return typeof n === "number" && Number.isFinite(n) ? n : null;
 };
+const finiteOrZero = (v: unknown): number => num(v) ?? 0;
 const pick = (o: Record<string, unknown>, ...keys: string[]) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
 function toMs(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v) && v > 0) return v < 1e12 ? v * 1000 : v; // detik atau milidetik
@@ -38,7 +39,8 @@ function toMs(v: unknown): number | null {
   return null;
 }
 function sanitizeSignals(raw: SourceItem): Signal[] | null {
-  const key = SIGNAL_KEYS.find((k) => Array.isArray(raw[k]));
+  const key = SIGNAL_KEYS.find((k) => Array.isArray(raw[k]) && (raw[k] as unknown[]).length > 0)
+    ?? SIGNAL_KEYS.find((k) => Array.isArray(raw[k]));
   if (!key) return null;
   const rows = (raw[key] as unknown[]).slice(0, 60);
   return rows.flatMap((row, i): Signal[] => {
@@ -48,7 +50,8 @@ function sanitizeSignals(raw: SourceItem): Signal[] | null {
     const side = sideRaw.includes("BUY") || sideRaw === "0" ? "BUY" : sideRaw.includes("SELL") || sideRaw === "1" ? "SELL" : "UNKNOWN";
     const closedMs = toMs(pick(o, "closedMs", "closeTimeSec", "closeTime", "closedAt", "timeClose"));
     const statusRaw = String(pick(o, "status", "state") ?? "").toUpperCase();
-    const status = statusRaw.includes("PEND") ? "PENDING" : statusRaw.includes("OPEN") ? "OPEN" : statusRaw.includes("CLOS") ? "CLOSED" : closedMs ? "CLOSED" : statusRaw ? "UNKNOWN" : "OPEN";
+    const openedMs = toMs(pick(o, "openedMs", "openTime", "openedAt", "timeOpen", "time"));
+    const status = statusRaw.includes("PEND") ? "PENDING" : statusRaw.includes("OPEN") ? "OPEN" : statusRaw.includes("CLOS") ? "CLOSED" : closedMs ? "CLOSED" : openedMs ? "OPEN" : "UNKNOWN";
     return [{
       id: String(pick(o, "id", "ticket", "positionId", "orderId") ?? `${key}-${i}`).slice(0, 40),
       symbol: String(pick(o, "symbol", "pair", "instrument") ?? "—").slice(0, 20),
@@ -58,7 +61,7 @@ function sanitizeSignals(raw: SourceItem): Signal[] | null {
       closePrice: num(pick(o, "closePrice", "exit", "priceClose")),
       sl: num(pick(o, "sl", "stopLoss")), tp: num(pick(o, "tp", "takeProfit")),
       profit: num(pick(o, "netProfitUsd", "profit", "profitUsd", "pnl", "netProfit")),
-      openedMs: toMs(pick(o, "openedMs", "openTime", "openedAt", "timeOpen", "time")),
+      openedMs,
       move: num(pick(o, "moveValue", "move")),
       moveUnit: ((u) => (u === "pts" || u === "pips" ? u : null))(String(pick(o, "moveUnit") ?? "").toLowerCase()),
       durationSec: num(pick(o, "durationSec", "duration")),
@@ -122,18 +125,18 @@ export async function GET() {
         label: String(raw.label || "Golden Break Account"),
         broker: String(raw.broker || "MT5"),
         currency: String(raw.currency || "USD"),
-        connectionStatus: raw.connectionStatus || "OFFLINE",
+        connectionStatus: raw.connectionStatus === "LIVE" || raw.connectionStatus === "STALE" || raw.connectionStatus === "OFFLINE" ? raw.connectionStatus : "OFFLINE",
         lastUpdatedMs: typeof raw.lastUpdatedMs === "number" ? raw.lastUpdatedMs : null,
         ageSec: typeof raw.ageSec === "number" ? raw.ageSec : null,
-        balance: Number(raw.balance || 0),
-        equity: Number(raw.equity || 0),
-        floatingProfitUsd: Number(raw.floatingProfitUsd || 0),
-        openPositionsCount: Number(raw.openPositionsCount || 0),
-        dailyLossPct: Number(raw.dailyLossPct || 0),
-        dailyLossLimitPct: Number(raw.dailyLossLimitPct || 0),
-        overallLossPct: Number(raw.overallLossPct || 0),
-        overallLossLimitPct: Number(raw.overallLossLimitPct || 0),
-        guardStatus: raw.guardStatus || "SAFE",
+        balance: finiteOrZero(raw.balance),
+        equity: finiteOrZero(raw.equity),
+        floatingProfitUsd: finiteOrZero(raw.floatingProfitUsd),
+        openPositionsCount: Math.max(0, Math.floor(finiteOrZero(raw.openPositionsCount))),
+        dailyLossPct: finiteOrZero(raw.dailyLossPct),
+        dailyLossLimitPct: Math.max(0, finiteOrZero(raw.dailyLossLimitPct)),
+        overallLossPct: finiteOrZero(raw.overallLossPct),
+        overallLossLimitPct: Math.max(0, finiteOrZero(raw.overallLossLimitPct)),
+        guardStatus: raw.guardStatus === "SAFE" || raw.guardStatus === "GUARD_ACTIVE" || raw.guardStatus === "LOCKOUT" || raw.guardStatus === "NEWS_BLACKOUT" ? raw.guardStatus : "GUARD_ACTIVE",
         eaEnabled: raw.eaEnabled === true,
         eaVersion: String(raw.eaVersion || ""),
         signals: sanitizeSignals(raw),
