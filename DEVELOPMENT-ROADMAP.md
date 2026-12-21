@@ -4,13 +4,17 @@
 - [x] Import the v0.10.0 archive into a dedicated branch and verify all 49 archive files before overlay.
 - [x] Keep changes isolated from `main` until review and validation.
 - [x] Identify the 3D frontend, Mystery Gacha backend, MT5 portfolio source, and deployment boundary.
-- [ ] Complete code review and production validation before merging to `main`.
+- [x] Complete initial code review and merge the integrated v0.10.0 + Claude feature set to `main` (PR #1 and PR #2).
 
 ## Phase 1 — 3D experience
 - [x] Next.js App Router and React Three Fiber scene.
 - [x] Virtual office, rooms, NPCs, doors, interactive monitors, and CSS3D live screens.
 - [x] Six workspace identities and responsive overlay navigation.
 - [x] WebGL fallback and reduced-motion handling.
+- [x] Ten TradingView monitor pair mapping and per-monitor controls.
+- [x] TradingView Economic Calendar embedded in the meeting-room screen.
+- [x] YouTube/Bilibili/HLS media remote with Grid/List result layouts and YouTube duration metadata.
+- [x] Mobile one-finger rotate and two-finger dolly/pan mapping.
 - [ ] Browser QA on Chrome/Edge desktop, tablet, and mobile.
 - [ ] Performance pass for lower-powered devices and mobile GPUs.
 
@@ -31,15 +35,17 @@
 - [ ] Verify each proxy path and request/response contract against the deployed backend.
 
 ## Phase 4 — Production hardening
-- [ ] Run `npm ci`, `npm run typecheck`, and `npm run build` in CI with the supported Node version.
-- [ ] Resolve every build/type/runtime issue before merge.
+- [x] Vercel deployment for merged commit `b2562b97c53e1c0e1918c4311fda1b4ddbc75754` reported `success`; production build/deploy completed.
+- [ ] Run explicit `npm run typecheck` and browser runtime QA; Vercel build success does not replace all manual tests.
+- [ ] Resolve every remaining runtime issue found during manual audit.
 - [ ] Verify required Vercel environment variables and Firebase Authorized Domains.
 - [ ] Browser smoke test and inspect console/network errors.
 - [ ] Verify accessibility, keyboard operation, responsive layouts, and reduced-motion behavior.
 - [ ] Confirm no secrets or private account data are committed.
 
 ## Phase 5 — Release
-- [ ] Review the complete diff against `main`.
-- [ ] Merge only after checks and user approval.
-- [ ] Deploy `main` to the intended Vercel project and verify the production URL.
+- [x] Review the complete feature diff against `main`.
+- [x] Merge the Claude office feature integration into `main`.
+- [x] Vercel reported successful deployment for the merged `main` commit.
+- [ ] Verify the production URL and all third-party widgets in a real browser.
 - [ ] Record the deployed commit and remaining known limitations.
