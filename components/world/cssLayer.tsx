@@ -16,6 +16,7 @@ import { TICKER_SYMBOLS } from "./markets";
 export type Content =
   | { kind: "youtube"; id: string; muted: boolean; key: string }
   | { kind: "chart"; symbol: string; interval: string; key: string }
+  | { kind: "calendar"; key: string }
   | { kind: "ticker"; key: string };
 
 const SceneCtx = createContext<Scene | null>(null);
@@ -71,6 +72,11 @@ function mount(el: HTMLElement, c: Content) {
       autosize: true, symbol: c.symbol, interval: c.interval, timezone: "Asia/Jakarta", theme: "dark", style: "1", locale: "en",
       hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, allow_symbol_change: false, save_image: false, calendar: false, hide_volume: true,
       support_host: "https://www.tradingview.com",
+    });
+  } else if (c.kind === "calendar") {
+    widget(el, "events", {
+      colorTheme: "dark", isTransparent: false, width: "100%", height: "100%",
+      locale: "en", importanceFilter: "-1,0,1", countryFilter: "us,gb,eu,jp",
     });
   } else {
     widget(el, "ticker-tape", {
