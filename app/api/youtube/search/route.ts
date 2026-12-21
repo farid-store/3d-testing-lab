@@ -73,6 +73,10 @@ export async function GET(req: Request) {
       live: it.snippet.liveBroadcastContent === "live",
       duration: durations.get(it.id.videoId) ?? "",
     }));
+    if (cache.size >= 100) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) cache.delete(oldest);
+    }
     cache.set(ck, { at: Date.now(), items });
     return NextResponse.json({ items });
   } catch {
