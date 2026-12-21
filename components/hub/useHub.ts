@@ -157,11 +157,19 @@ export function useHub() {
     return { ok: false, message: r.error || "Undian gagal." };
   }, [getToken, refreshMember]);
 
-  const finishSession = useCallback(async (sessionId: string) => {
+  const finishSession = useCallback(async (sessionId: string): Promise<ActionResult> => {
     const token = await getToken();
-    if (token) await mg("gacha/open", { method: "POST", token, body: { sessionId } });
-    setSession(null);
-    void refreshMember();
+    if (!token) return { ok: false, message: "Sesi login berakhir. Masuk kembali sebelum mengambil hadiah." };
+    setBusy(true);
+    try {
+      const r = await mg("gacha/open", { method: "POST", token, body: { sessionId } });
+      if (!r.ok) return { ok: false, message: r.error || "Hadiah belum berhasil dikonfirmasi. Coba lagi." };
+      setSession(null);
+      await refreshMember();
+      return { ok: true, message: "Hadiah berhasil dikonfirmasi." };
+    } finally {
+      setBusy(false);
+    }
   }, [getToken, refreshMember]);
 
   const loadSignals = useCallback(async () => {
