@@ -172,7 +172,7 @@ export async function GET(req: Request) {
       });
     }
 
-    const passHeaders = { ...headers, "Content-Type": contentType };
+    const passHeaders: Record<string, string> = { ...headers, "Content-Type": contentType };
     for (const name of ["content-length", "content-range", "accept-ranges"]) {
       const value = response.headers[name];
       if (value) passHeaders[name === "content-length" ? "Content-Length" : name === "content-range" ? "Content-Range" : "Accept-Ranges"] = String(value);
