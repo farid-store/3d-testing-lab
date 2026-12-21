@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.2 — Claude office features ported to current baseline
+- Added fixed mapping for ten physical TradingView monitors and retained per-monitor pair/timeframe controls.
+- Added TradingView Economic Calendar to the physical meeting-room display.
+- Added YouTube duration metadata, Bilibili search/playback, HLS/M3U8 playback, and Grid/List media results.
+- Added mobile OrbitControls gesture mapping: one-finger rotate and two-finger dolly/pan.
+- Added HLS proxy hardening: public-IP DNS pinning, redirect validation, playlist/segment size limits, media content-type allowlist, timeout, and best-effort rate limit.
+- Preserved current main-branch Hub boards, Portfolio Wall React portal lifecycle, status display, WebGL fallback, and workspace shell.
+- CI now validates this feature branch with npm ci, typecheck, and production build.
+
 ## 0.10.1 — Integrasi web dan hardening awal
 - Menyelaraskan README, scope, roadmap, arsitektur, dokumentasi handoff, dan checklist QA dengan kondisi v0.10.0: frontend 3D terpisah yang terhubung ke backend Mystery Gacha melalui proxy server.
 - Memperketat sanitasi snapshot portfolio: angka non-finite dinormalisasi, status koneksi/guard dibatasi ke nilai yang dikenal, dan status trade tidak otomatis dianggap OPEN bila waktu/status tidak tersedia.
