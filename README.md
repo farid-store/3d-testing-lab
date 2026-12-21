@@ -48,7 +48,7 @@ Atur di Vercel Project Settings → Environment Variables:
 
 | Variable | Kegunaan |
 |---|---|
-| `YOUTUBE_API_KEY` | YouTube Data API v3, hanya server-side. |
+| `YOUTUBE_API_KEY` | YouTube Data API v3, hanya server-side; dipakai untuk pencarian YouTube. |
 | `GBC_LIVE_PORTFOLIO_URL` | Opsional: override endpoint snapshot portfolio; harus HTTPS. |
 | `MG_BASE_URL` | Opsional: origin backend Mystery Gacha; harus HTTPS. Default mengarah ke Golden Break Hub production. |
 | `NEXT_PUBLIC_MG_SITE_URL` | URL halaman Golden Break Hub untuk tautan keluar. |
@@ -70,6 +70,7 @@ Firebase Auth wajib menggunakan project yang sama dengan Mystery Gacha. Tambahka
 - [Checklist pengujian](./TESTING-CHECKLIST.md)
 - [Changelog](./CHANGELOG.md)
 - [Panduan skills](./skills/)
+- [Live office displays: monitor, calendar, YouTube/Bilibili/HLS](./docs/live-office-displays.md)
 
 ## Batasan dan keamanan integrasi
 
