@@ -24,7 +24,7 @@ export interface PortfolioSnapshot {
 }
 
 export interface UIState {
-  tv: { on: boolean; mode: number; muted: boolean; video: { id: string; title: string; thumb: string } | null };
+  tv: { on: boolean; mode: number; muted: boolean; video: { id: string; title: string; thumb: string; source?: "youtube" | "bilibili" | "hls"; url?: string } | null };
   disp: { on: boolean; mode: number };
   coffee: boolean;
   fridge: boolean;
