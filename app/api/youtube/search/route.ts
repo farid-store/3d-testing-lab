@@ -55,7 +55,7 @@ export async function GET(req: Request) {
           const details = await detailsResponse.json();
           for (const item of details.items ?? []) {
             const iso = String(item.contentDetails?.duration ?? "");
-            const match = iso.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?$/);
+            const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
             if (match) {
               const total = Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
               const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
