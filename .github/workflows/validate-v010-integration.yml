@@ -12,7 +12,7 @@ on:
       - "tsconfig.json"
       - ".github/workflows/**"
   push:
-    branches: [import/v0.10.0]
+    branches: [import/v0.10.0, integrate/claude-features-main]
   workflow_dispatch:
 permissions:
   contents: read

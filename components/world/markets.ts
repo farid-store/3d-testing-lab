@@ -5,16 +5,17 @@ export interface Pair { id: string; label: string; symbol: string }
 
 /** Urutan = urutan monitor (baris 1 sisi a, baris 1 sisi b, baris 2 sisi a, ...). */
 export const PAIRS: Pair[] = [
+  // Pair dipasangkan berurutan per dua monitor fisik, sesuai layout trading floor Claude.
   { id: "xau", label: "XAU/USD", symbol: "OANDA:XAUUSD" },
-  { id: "xag", label: "XAG/USD", symbol: "OANDA:XAGUSD" },
-  { id: "us100", label: "US100 (Nasdaq)", symbol: "OANDA:NAS100USD" },
-  { id: "spx", label: "S&P 500", symbol: "OANDA:SPX500USD" },
-  { id: "btc", label: "BTC/USD", symbol: "BITSTAMP:BTCUSD" },
-  { id: "eth", label: "ETH/USD", symbol: "BITSTAMP:ETHUSD" },
-  { id: "dxy", label: "DXY", symbol: "TVC:DXY" },
-  { id: "jpy", label: "USD/JPY", symbol: "OANDA:USDJPY" },
-  { id: "idr", label: "USD/IDR", symbol: "FX_IDC:USDIDR" },
+  { id: "eur", label: "EUR/USD", symbol: "OANDA:EURUSD" },
   { id: "gbp", label: "GBP/USD", symbol: "OANDA:GBPUSD" },
+  { id: "jpy", label: "USD/JPY", symbol: "OANDA:USDJPY" },
+  { id: "aud", label: "AUD/USD", symbol: "OANDA:AUDUSD" },
+  { id: "cad", label: "USD/CAD", symbol: "OANDA:USDCAD" },
+  { id: "btc", label: "BTC/USD", symbol: "BINANCE:BTCUSDT" },
+  { id: "eth", label: "ETH/USDT", symbol: "BINANCE:ETHUSDT" },
+  { id: "xag", label: "XAG/USD", symbol: "OANDA:XAGUSD" },
+  { id: "dxy", label: "DXY", symbol: "TVC:DXY" },
 ];
 
 export const INTERVALS: [string, string][] = [["1", "1m"], ["5", "5m"], ["15", "15m"], ["60", "1h"], ["240", "4h"], ["D", "1D"]];
