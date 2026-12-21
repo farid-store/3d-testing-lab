@@ -279,7 +279,13 @@ function MediaRoom() {
           <group position={[0, 0, 0.0325]}>
             <CssScreen
               worldW={1.8} worldH={1.0} px={[1280, 720]}
-              content={ui.tv.on && ui.tv.video ? { kind: "youtube", id: ui.tv.video.id, muted: ui.tv.muted, key: `${ui.tv.video.id}|${ui.tv.muted}` } : null}
+              content={ui.tv.on && ui.tv.video ? (
+                ui.tv.video.source === "hls"
+                  ? { kind: "hls", url: ui.tv.video.url || ui.tv.video.id, key: `hls:${ui.tv.video.url || ui.tv.video.id}` }
+                  : ui.tv.video.source === "bilibili"
+                    ? { kind: "bilibili", id: ui.tv.video.id, key: `bili:${ui.tv.video.id}` }
+                    : { kind: "youtube", id: ui.tv.video.id, muted: ui.tv.muted, key: `yt:${ui.tv.video.id}|${ui.tv.muted}` }
+              ) : null}
             >
               <mesh material={scr.tv.mat}><planeGeometry args={[1.8, 1.0]} /></mesh>
             </CssScreen>
