@@ -115,7 +115,8 @@ function GachaTab({ hub }: { hub: Hub }) {
           {s.rewards.map((r, i) => <li key={`${r.id}-${i}`} style={{ borderLeftColor: RARITY_COLOR[r.rarity] }}><b>{r.title}</b><span style={{ color: RARITY_COLOR[r.rarity] }}>{RARITY_ID[r.rarity] ?? r.rarity}</span></li>)}
         </ul>
         <p className="pf-empty">Hadiah tercatat di akunmu. Klaim dan riwayat lengkap ada di Golden Break Hub.</p>
-        <button className="hub-btn primary" disabled={hub.busy} onClick={() => void hub.finishSession(s.id)}>Ambil hadiah</button>
+        <button className="hub-btn primary" disabled={hub.busy} onClick={async () => setMsg(await hub.finishSession(s.id))}>Ambil hadiah</button>
+        {msg && <div className={`pf-alert ${msg.ok ? "ok" : ""}`} role="status">{msg.message}</div>}
       </div>
     );
   }
