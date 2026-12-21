@@ -1,67 +1,48 @@
 # Testing Checklist
 
-## Repository safety
-- [x] Standalone project is isolated in `farid-store/3d-testing-lab`.
-- [x] No Mystery Gacha production files were copied or modified.
-- [ ] No secrets or production credentials are committed.
+## Repository and secrets
+- [ ] Confirm the PR diff contains only intended 3D frontend, integration, documentation, and CI files.
+- [ ] Confirm no `.env.local`, service-account key, admin token, or private account data is committed.
+- [ ] Confirm Mystery Gacha backend repository and production data are not modified by this repository.
 
-## Local application
-- [x] `npm install` completes from repository root.
-- [ ] `npm run dev` starts successfully.
-- [ ] The app loads at localhost without runtime errors.
-- [x] `npm run typecheck` completes successfully.
-- [x] `npm run build` completes successfully.
+## Automated validation
+- [ ] `npm ci --no-audit --no-fund` on supported Node 24.x.
+- [ ] `npm run typecheck`.
+- [ ] `npm run build`.
+- [ ] GitHub Actions reports success for the exact PR head commit.
 
-## Regression v0.8.0 (uji di browser)
-- [ ] Portfolio Wall tampil di dinding belakang (data atau state error, tidak hitam).
-- [ ] Tidak ada error konsol saat mount/unmount React root (dev Strict Mode dan produksi).
-- [ ] Saat `/api/portfolio` gagal setelah sukses, data terakhir tetap tampil dengan banner.
-- [ ] Tombol area "Meeting" memfokuskan ruang meeting; "Overview" kembali ke tampilan umum.
-- [ ] Escape menutup panel agent dan keluar dari fokus layar.
-- [ ] Tanpa WebGL: pesan fallback tampil.
+## 3D experience
+- [ ] Homepage and 3D scene render without console errors.
+- [ ] Orbit, zoom, camera focus, room navigation, and screen focus work.
+- [ ] NPCs, doors, furniture, interactive objects, and all ten rooms render correctly.
+- [ ] Portfolio Wall and live screens are visible and not occluded by geometry.
+- [ ] WebGL-unavailable fallback is readable.
+- [ ] Reduced-motion preference pauses character movement.
+- [ ] Desktop, tablet, and mobile layouts are usable.
 
-## Regression v0.9.0 (uji di browser)
-- [ ] Tombol/shortcut `P` membuka panel Portfolio; KPI dan bar limit sesuai data.
-- [ ] Riwayat signal tampil dan filter bekerja saat sumber mengirim daftar signal; pesan jelas saat tidak ada.
-- [ ] Toolbar: Monitor POV, YouTube TV, Siang/Malam, Jeda NPC berfungsi; tooltip hover muncul.
-- [ ] Layar loading hilang setelah scene siap.
-- [ ] Shortcut `1–6`, `0`, `M`, `?`, `Esc` tidak aktif saat mengetik di input chat.
-- [ ] Mobile (≤760px): toolbar kolom, panel portfolio tidak menutupi dock/navigasi.
+## Portfolio and market data
+- [ ] `/api/portfolio` returns the expected sanitized DTO from the live source.
+- [ ] LIVE / STALE / OFFLINE states match source freshness.
+- [ ] Balance, equity, floating P/L, loss limits, guard, EA status, stats, top pairs, and MTF match source values.
+- [ ] Signal history is displayed only when the source provides it; empty/missing data is not fabricated.
+- [ ] Polling pauses in hidden tabs and stale data remains visible after transient failure.
+- [ ] TradingView symbol configuration and YouTube search work on production domain.
 
-## Regression v0.10.0 (uji di browser, butuh env Firebase untuk bagian login)
-- [ ] Papan Event (meeting), Papan Misi (lounge), standee Partner dan Signals (resepsionis) terbaca, tidak menembus dinding/furnitur, klik membuka panel yang benar.
-- [ ] Mesin arcade pertama membuka tab Gacha; mesin kopi membuka tab Akun (check-in).
-- [ ] Rak server: lampu status sesuai LIVE/STALE/OFFLINE dan guard; klik membuka Portfolio.
-- [ ] Tanpa login: Events, Partner, Misi, daftar paket Gacha tampil; Signals/Notifikasi/Akun menampilkan ajakan masuk.
-- [ ] Login Google berhasil (project Firebase sama dengan Mystery Gacha); level dan kredit tampil benar.
-- [ ] Check-in harian berhasil sekali per hari; gacha 1x/10x mengurangi kredit; "Ambil hadiah" menutup reveal.
-- [ ] Member (bukan Verified) melihat Signals terkunci; Verified/VIP melihat posisi berjalan.
-- [ ] NPC tidak menabrak papan/standee baru di meeting, lounge, resepsionis.
-- [ ] Mobile: panel Hub tidak menutupi dock/navigasi; tab dapat digeser.
-
-## Experience
-- [x] Initial responsive page shell is implemented.
-- [x] Initial Three.js scene renders through React Three Fiber.
-- [ ] Scene has a robust loading state; WebGL fallback is present but browser verification is pending.
-- [x] Basic orbit camera controls are implemented (browser verification pending).
-- [x] Selecting a specialist card or 3D workstation requests smooth camera focus.
-- [ ] Verify camera focus, return-to-overview, and orbit interaction in a browser.
-- [x] Six workstation objects are clickable and expose agent profile feedback.
-- [x] Agent panels open from 3D workstations and destination cards, and close correctly.
-- [x] Local conversation preview accepts input and displays clearly labelled sample responses.
-- [ ] Verify conversation input, scrolling, and responsive layout in a browser.
-
-## Compatibility and performance
-- [ ] Chrome desktop.
-- [ ] Edge desktop.
-- [ ] Tablet viewport.
-- [ ] Mobile viewport.
-- [ ] WebGL unavailable / unsupported fallback.
-- [ ] Reduced-motion preference.
-- [ ] No severe console errors or avoidable asset-loading failures.
+## Mystery Gacha / Golden Break Hub
+- [ ] Public Events, Partner, Misi, and Gacha package data load from the backend.
+- [ ] Firebase Google sign-in succeeds using the same project as Mystery Gacha.
+- [ ] Firebase Authorized Domains include the deployed 3D domain.
+- [ ] Member profile and credit balance match backend values.
+- [ ] Daily check-in follows backend eligibility and reward response.
+- [ ] Gacha 1x/10x, pending reveal recovery, and reward confirmation behave correctly.
+- [ ] A failed reward confirmation does not hide the pending reveal.
+- [ ] Signals remain locked for Member and are available only to eligible Verified/VIP accounts.
+- [ ] Notifications load and mark-read actions are confirmed by backend.
+- [ ] Requests not present in the server allowlist are rejected.
+- [ ] No client-side code can override level, credits, reward, or authorization decisions.
 
 ## Deployment
-- [ ] Vercel project uses repository root (`./`).
-- [ ] Preview deployment succeeds.
-- [ ] Preview URL is reachable independently of the main website.
-- [x] Main Mystery Gacha repository and deployment remain separate.
+- [ ] Vercel Root Directory is `./` and production branch is `main`.
+- [ ] Required environment variables are configured in the correct Vercel environments.
+- [ ] Production deployment corresponds to the merged commit.
+- [ ] Smoke test the deployed site and inspect browser console/network errors.
