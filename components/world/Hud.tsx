@@ -35,7 +35,7 @@ function Row({ children }: { children: ReactNode }) {
 }
 
 /* ───────────── YouTube ───────────── */
-interface MediaItem { id: string; title: string; channel: string; thumb: string; live: boolean; source: "youtube" | "bilibili" }
+interface MediaItem { id: string; title: string; channel: string; thumb: string; live: boolean; duration?: string; source: "youtube" | "bilibili" }
 
 /** Menerima link (watch, youtu.be, live, shorts, embed) atau ID 11 karakter. */
 export function parseYouTubeId(text: string): string | null {
@@ -56,6 +56,7 @@ export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UI
   const [q, setQ] = useState("");
   const [live, setLive] = useState(false);
   const [provider, setProvider] = useState<"youtube" | "bilibili" | "hls">("youtube");
+  const [view, setView] = useState<"list" | "grid">("list");
   const [items, setItems] = useState<MediaItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -143,19 +144,32 @@ export function TvPanel({ ui, setUI, onFocus }: { ui: UIState; setUI: (f: (u: UI
 
       {msg && <div style={{ marginTop: 8, color: "#a3402f" }}>{msg}</div>}
       {items.length > 0 && (
-        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto" }}>
-          {items.map((it) => (
-            <button key={it.id} onClick={() => play(it.id, it.title, it.thumb, it.source)} style={{ ...btn(v?.id === it.id), display: "flex", gap: 8, textAlign: "left", whiteSpace: "normal", alignItems: "flex-start", padding: 6 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={it.thumb} alt="" width={120} height={68} style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0 }} />
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontWeight: 600 }}>{it.title}</span>
-                <span style={{ display: "block", opacity: 0.7, fontWeight: 500 }}>{it.channel}</span>
-                {it.live && <span style={{ display: "inline-block", marginTop: 2, padding: "0 5px", borderRadius: 4, background: "#d94a4a", color: "#fff", fontSize: 10 }}>LIVE</span>}
-              </span>
-            </button>
-          ))}
-        </div>
+        <>
+          <Row>
+            <span style={{ alignSelf: "center", opacity: 0.65 }}>Tampilan hasil</span>
+            <button style={btn(view === "list")} onClick={() => setView("list")}>List</button>
+            <button style={btn(view === "grid")} onClick={() => setView("grid")}>Grid</button>
+          </Row>
+          <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: view === "grid" ? "repeat(2,minmax(0,1fr))" : "1fr", gap: 7, maxHeight: 320, overflowY: "auto" }}>
+            {items.map((it) => (
+              <button key={it.id} onClick={() => play(it.id, it.title, it.thumb, it.source)} style={{
+                ...btn(v?.id === it.id), display: "flex", flexDirection: view === "grid" ? "column" : "row",
+                gap: 8, textAlign: "left", whiteSpace: "normal", alignItems: "flex-start", padding: 7, minWidth: 0,
+              }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={it.thumb} alt="" width={view === "grid" ? "100%" : 120} height={view === "grid" ? 86 : 68} style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0 }} />
+                <span style={{ minWidth: 0, width: "100%" }}>
+                  <span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{it.title}</span>
+                  <span style={{ display: "block", opacity: 0.7, fontWeight: 500 }}>{it.channel} · {it.source === "youtube" ? "YouTube" : "Bilibili"}</span>
+                  <span style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 3 }}>
+                    {it.duration && <span style={{ fontSize: 10, opacity: 0.75 }}>{it.duration}</span>}
+                    {it.live && <span style={{ display: "inline-block", padding: "0 5px", borderRadius: 4, background: "#d94a4a", color: "#fff", fontSize: 10 }}>LIVE</span>}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
       {!items.length && !msg && <div style={{ opacity: 0.65, marginTop: 8 }}>
         {provider === "hls" ? "Stream HLS diputar melalui proxy HTTPS tervalidasi. Pastikan Anda memiliki izin untuk mengakses stream." : provider === "bilibili" ? "Cari video Bilibili atau tempel link BV. Beberapa video mungkin dibatasi wilayah atau login." : "Ketik kata kunci lalu Cari, atau tempel link video/live YouTube."}
