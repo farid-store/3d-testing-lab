@@ -15,9 +15,20 @@ import { TICKER_SYMBOLS } from "./markets";
 
 export type Content =
   | { kind: "youtube"; id: string; muted: boolean; key: string }
+  | { kind: "bilibili"; id: string; key: string }
+  | { kind: "hls"; url: string; key: string }
   | { kind: "chart"; symbol: string; interval: string; key: string }
   | { kind: "calendar"; key: string }
   | { kind: "ticker"; key: string };
+
+type HlsInstance = { loadSource: (url: string) => void; attachMedia: (media: HTMLMediaElement) => void; destroy: () => void };
+type HlsConstructor = { new (): HlsInstance; isSupported: () => boolean };
+const activeHls = new WeakMap<HTMLElement, { destroy: () => void }>();
+function clearWidget(el: HTMLElement) {
+  activeHls.get(el)?.destroy();
+  activeHls.delete(el);
+  el.innerHTML = "";
+}
 
 const SceneCtx = createContext<Scene | null>(null);
 
@@ -58,7 +69,7 @@ function widget(el: HTMLElement, name: string, cfg: object) {
 }
 
 function mount(el: HTMLElement, c: Content) {
-  el.innerHTML = "";
+  clearWidget(el);
   if (c.kind === "youtube") {
     const f = document.createElement("iframe");
     f.src = `https://www.youtube.com/embed/${encodeURIComponent(c.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1${c.muted ? "&mute=1" : ""}`;
@@ -67,6 +78,46 @@ function mount(el: HTMLElement, c: Content) {
     f.title = "YouTube";
     f.style.cssText = "width:100%;height:100%;border:0;background:#000";
     el.append(f);
+  } else if (c.kind === "bilibili") {
+    const f = document.createElement("iframe");
+    f.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(c.id)}&autoplay=1&high_quality=1`;
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.title = "Bilibili";
+    f.style.cssText = "width:100%;height:100%;border:0;background:#000";
+    el.append(f);
+  } else if (c.kind === "hls") {
+    const video = document.createElement("video");
+    video.controls = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.style.cssText = "width:100%;height:100%;object-fit:contain;background:#000";
+    const src = `/api/hls?url=${encodeURIComponent(c.url)}`;
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = src;
+      el.append(video);
+    } else {
+      let cancelled = false;
+      let instance: HlsInstance | null = null;
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js";
+      script.async = true;
+      script.onload = () => {
+        if (cancelled) return;
+        const Hls = (window as Window & { Hls?: HlsConstructor }).Hls;
+        if (Hls?.isSupported()) {
+          instance = new Hls();
+          instance.loadSource(src);
+          instance.attachMedia(video);
+        } else {
+          video.src = src;
+        }
+      };
+      script.onerror = () => { if (!cancelled) video.src = src; };
+      activeHls.set(el, { destroy: () => { cancelled = true; instance?.destroy(); script.remove(); } });
+      el.append(video, script);
+    }
   } else if (c.kind === "chart") {
     widget(el, "advanced-chart", {
       autosize: true, symbol: c.symbol, interval: c.interval, timezone: "Asia/Jakarta", theme: "dark", style: "1", locale: "en",
@@ -159,7 +210,7 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
       if (want && c && portal == null) {
         if (!el.isConnected) return;
         mount(el, c);
-      } else if (!want && portal == null) el.innerHTML = "";
+      } else if (!want && portal == null) clearWidget(el);
       s.key = key;
     }
     const live = s.key !== "";
