@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Vector3 } from "three";
+import { TOUCH, Vector3 } from "three";
 import type { AmbientLight, DirectionalLight, HemisphereLight } from "three";
 import { WorldCtx, createSim, initialUI } from "./world/context";
 import type { HubLite, PortfolioSnapshot, Sel, Sim, UIState, WorldApi } from "./world/context";
@@ -40,6 +40,8 @@ function Rig({ focus, sim }: { focus: Focus; sim: Sim }) {
     c.rotateSpeed = 0.9;
     c.zoomSpeed = 1.15;
     c.enablePan = true;
+    c.touches.ONE = TOUCH.ROTATE;
+    c.touches.TWO = TOUCH.DOLLY_PAN;
     c.screenSpacePanning = true;
     c.panSpeed = 1.0;
     ctl.current = c;
