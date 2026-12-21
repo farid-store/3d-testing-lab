@@ -13,4 +13,4 @@
 ## Review notes
 - Screen textures are initialized in a client effect after the Canvas scene mounts. The 3D scene waits for them before mounting monitors, TV, meeting display, and arcade meshes, preventing a first-render null access.
 - Character movement is graph-based with seeded activity selection, animated doors, and basic character-to-character forward-spacing. `OBSTACLES` is currently descriptive navigation/test data; it is not a full continuous collision solver.
-- A full dependency-backed TypeScript / Next production build still needs to run in the repository's CI/Vercel environment.
+- `npm run typecheck` dan `npm run build` lolos (v0.8.0). Uji browser tetap diperlukan untuk WebGL/CSS3D.

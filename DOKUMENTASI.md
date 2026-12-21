@@ -230,7 +230,11 @@ Rincian:
 
 Jangan menambahkan credential upstream ke client. Jangan menyalin token atau isi environment secrets ke dokumentasi, commit, atau prompt.
 
-## 6. Bug aktif — Portfolio Wall monitor hitam
+## 6. Bug Portfolio Wall monitor hitam — DIPERBAIKI di v0.8.0 (menunggu verifikasi browser)
+
+**Akar masalah (analisis geometri):** di `Office.tsx` bezel `M.dark` berada di `z = -0.055` dengan tebal `0.14`, sehingga permukaan depannya di `z = +0.015`, sedangkan lubang CSS3D berada di `z = 0`. Bezel opaque yang lebih dekat ke kamera menutupi lubang, jadi layar tampak hitam walaupun DOM dashboard ada. TV dan monitor tidak terkena karena bezel mereka berada di belakang bidang layar. **Perbaikan:** seluruh rangka dipindah ke belakang bidang layar; lifecycle React root juga diperkuat (lihat CHANGELOG 0.8.0). Konfirmasi akhir tetap perlu uji browser. Catatan di bawah dipertahankan sebagai arsip.
+
+### Arsip investigasi sebelumnya
 
 ### Gejala yang teramati
 

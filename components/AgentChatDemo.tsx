@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type Message = { role: "user" | "agent"; text: string };
@@ -14,28 +14,38 @@ const replies: Record<string, string> = {
   "Trading Lounge": "Welcome to the lounge preview. Community discussions, member profiles, and shared trade reviews are planned features; this panel currently runs locally only.",
 };
 
+const SUGGESTIONS = ["Apa fokus hari ini?", "Bagaimana rencana eksekusinya?", "Apa risiko utamanya?"];
+
 export default function AgentChatDemo({ agentName }: { agentName: string }) {
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | null>(null);
 
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [messages, busy]);
+  useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+
+  function send(text: string) {
     if (!text || busy) return;
     setMessages((current) => [...current, { role: "user", text }]);
     setDraft("");
     setBusy(true);
-    window.setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       setMessages((current) => [...current, { role: "agent", text: replies[agentName] ?? "This is a local prototype. AI is not connected yet." }]);
       setBusy(false);
     }, 350);
   }
 
+  function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    send(draft.trim());
+  }
+
   return (
     <div className="agent-chat">
       <div className="chat-heading"><span>LOCAL CONVERSATION PREVIEW</span><span>DEMO ONLY</span></div>
-      <div className="chat-messages" aria-live="polite">
+      <div className="chat-messages" aria-live="polite" ref={listRef}>
         {messages.length === 0 ? (
           <p className="chat-empty">Ask {agentName} a question to preview the interaction.</p>
         ) : messages.map((message, index) => (
@@ -46,6 +56,11 @@ export default function AgentChatDemo({ agentName }: { agentName: string }) {
         ))}
         {busy && <p className="chat-typing">Preparing demo response…</p>}
       </div>
+      {messages.length === 0 && (
+        <div className="chat-chips" aria-label="Contoh pertanyaan">
+          {SUGGESTIONS.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}
+        </div>
+      )}
       <form className="chat-form" onSubmit={sendMessage}>
         <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" aria-label="Write a message" maxLength={300} />
         <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">↗</button>

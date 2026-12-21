@@ -13,6 +13,8 @@ import type { RoomId } from "./layout";
 import {
   Ball, Blinkers, Box, Cabinet, Chair, Cyl, DiningChair, DoorLeaf, FloorLamp, Interactive, Monitor, Plant, Sofa, Wall,
 } from "./parts";
+import { HubBoard, challengeLines, eventLines, partnerLines } from "./boards";
+import { LEVEL_RANK } from "../hub/types";
 import type { V3 } from "./parts";
 
 const H = Math.PI / 2;
@@ -153,10 +155,13 @@ function TradingFloor() {
       <Box position={[-2.7, 1.9, -9.25]} size={[1.0, 0.7, 0.04]} color="#2f373d" />
       <Box position={[-2.7, 1.9, -9.225]} size={[0.9, 0.6, 0.01]} color="#d9b36a" cast={false} />
       <Ticker />
-      {/* Portfolio overview tetap dipertahankan; posisinya di bawah ticker agar kedua layar tidak bertumpuk. */}
-      <group position={[-7.8, 1.55, -9.18]}>
-        <Box position={[0, 0, -0.055]} size={[2.65, 1.5, 0.14]} mat={M.dark} />
-        <Box position={[0, 0, -0.018]} size={[2.55, 1.4, 0.025]} color="#263238" cast={false} />
+      {/* Portfolio overview: berada di bawah ticker agar kedua layar tidak bertumpuk.
+          PENTING: seluruh bezel/rangka harus berada DI BELAKANG bidang layar (z <= 0 pada grup ini).
+          Bidang layar CSS3D adalah "lubang" transparan; benda opaque yang lebih dekat ke kamera
+          daripada lubang akan menutupinya (itulah penyebab Portfolio Wall tampak hitam sebelumnya). */}
+      <group position={[-7.8, 1.55, -9.2]}>
+        <Box position={[0, 0, -0.085]} size={[2.65, 1.5, 0.13]} mat={M.dark} />
+        <Box position={[0, 0, -0.025]} size={[2.55, 1.4, 0.01]} color="#263238" cast={false} />
         <CssScreen worldW={2.48} worldH={1.36} px={[1000, 549]} content={null} portal={<PortfolioWallScreen portfolio={api.portfolio} portfolioError={api.portfolioError} />}>
           <mesh material={M.screenOff}><planeGeometry args={[2.48, 1.36]} /></mesh>
         </CssScreen>
@@ -194,6 +199,12 @@ function MeetingRoom() {
           <mesh position={[0, 0, 0.0275]} material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
         </Interactive>
       </group>
+      <HubBoard
+        id="board_events" label="Papan event" hint="klik untuk lihat jadwal event Golden Break Hub"
+        position={[1.83, 1.45, -6.15]} rotation={[0, -H, 0]} w={1.0} h={0.75}
+        title="Event & Jadwal" sub="Golden Break Hub" lines={eventLines(api.hub.events)} empty="Belum ada event terjadwal."
+        onActivate={() => api.openPanel("events")}
+      />
       <Plant position={[-1.6, 0, -9.0]} scale={0.9} kind={1} />
     </group>
   );
@@ -201,8 +212,15 @@ function MeetingRoom() {
 
 /* ───────────── Lounge ───────────── */
 function Lounge() {
+  const api = useWorld();
   return (
     <group>
+      <HubBoard
+        id="board_misi" label="Papan misi" hint="klik untuk lihat misi & progresmu" mode="easel"
+        position={[-2.55, 0, -3.7]} rotation={[0, 0.8, 0]} w={0.9} h={0.7}
+        title="Misi Komunitas" sub="Selesaikan tugas, raih hadiah" lines={challengeLines(api.hub.challenges)} empty="Belum ada misi aktif." accent="#6fa37c"
+        onActivate={() => api.openPanel("misi")}
+      />
       <Sofa position={[-0.6, 0, -3.6]} w={2.2} mat={M.sofaSage} />
       <Sofa position={[-2.7, 0, -1.8]} yaw={H} w={1.8} mat={M.sofaSand} pillow="#6fa37c" />
       <group position={[1.3, 0, -1.8]} rotation={[0, -H, 0]}>
@@ -224,7 +242,10 @@ function Lounge() {
 
 /* ───────────── Resepsionis ───────────── */
 function Reception() {
-  const { ui } = useWorld();
+  const api = useWorld();
+  const { ui } = api;
+  const member = api.hub.member;
+  const signalsOpen = !!member && LEVEL_RANK[member.level] >= LEVEL_RANK.verified;
   const front = labelMat("reception_front", "Golden Break Capital", "Resepsionis", "#1f2a2e", "#f3efe4", "#d6a24c", 1024, 200);
   return (
     <group>
@@ -234,6 +255,19 @@ function Reception() {
       <Monitor position={[0.7, 1.06, 6.5]} yaw={Math.PI} id="reception" />
       <Cyl position={[-0.8, 1.08, 6.6]} r={0.05} h={0.04} color="#d6a24c" seg={12} />
       <Plant position={[-1.15, 1.06, 6.5]} scale={0.35} />
+      <HubBoard
+        id="board_partner" label="Partner & promo" hint="klik untuk lihat partner & kode promo" mode="easel"
+        position={[0.8, 0, 5.2]} w={0.9} h={0.7}
+        title="Partner & Promo" sub="Buka akun lewat partner resmi" lines={partnerLines(api.hub.partners)} empty="Belum ada partner aktif." accent="#78a9c6"
+        onActivate={() => api.openPanel("partner")}
+      />
+      <HubBoard
+        id="board_signals" label="Live signals" hint={signalsOpen ? "klik untuk buka signals berjalan" : "terkunci — butuh level Verified"} mode="easel"
+        position={[-0.9, 0, 5.2]} w={0.9} h={0.7}
+        title="Live Signals" sub={member ? `Level kamu: ${member.level.toUpperCase()}` : "Masuk untuk membuka"}
+        lines={[{ text: "Posisi berjalan & pending", tag: signalsOpen ? "TERBUKA" : "🔒 VERIFIED", tagColor: signalsOpen ? "#58d5a1" : "#ee8585" }, { text: "Alert & riwayat hari ini" }]}
+        empty="" accent="#e6ae54" onActivate={() => api.openPanel(member ? "signals" : "akun")}
+      />
       {/* kursi tunggu */}
       <group position={[-2.5, 0, 5.0]} rotation={[0, H, 0]}>
         <Sofa position={[0, 0, -0.55]} w={0.95} mat={M.sofaSand} />
@@ -304,8 +338,9 @@ function Arcade({ x, id, idx, color }: { x: number; id: string; idx: number; col
   return (
     <group position={[x, 0, -8.9]}>
       <Interactive
-        id={id} label="Mesin arcade" hint={on ? "sedang main — klik untuk berhenti" : "klik untuk mulai demo"}
-        onActivate={() => api.setUI((u) => ({ ...u, arcade: { ...u.arcade, [id]: !u.arcade[id] } }))}
+        id={id} label={id === "arc1" ? "Mesin Gacha Mystery" : "Mesin arcade"}
+        hint={id === "arc1" ? "klik untuk mengundi hadiah (kredit Golden Break Hub)" : on ? "sedang main — klik untuk berhenti" : "klik untuk mulai demo"}
+        onActivate={() => { api.setUI((u) => ({ ...u, arcade: { ...u.arcade, [id]: !u.arcade[id] } })); if (id === "arc1") api.openPanel("gacha"); }}
         box={{ size: [0.76, 1.75, 0.68], pos: [0, 0.875, 0] }}
       >
         <Box position={[0, 0.475, 0]} size={[0.72, 0.95, 0.64]} color={color} rough={0.5} />
@@ -427,8 +462,8 @@ function Pantry() {
       {/* mesin kopi */}
       <group position={[7.5, 0.93, 0.62]}>
         <Interactive
-          id="coffee" label="Mesin kopi" hint={ui.coffee ? "menyala — klik untuk matikan" : "klik untuk nyalakan"}
-          onActivate={() => api.setUI((u) => ({ ...u, coffee: !u.coffee }))}
+          id="coffee" label="Mesin kopi · check-in harian" hint={ui.coffee ? "menyala — klik untuk matikan" : "klik: seduh kopi & check-in harian"}
+          onActivate={() => { api.setUI((u) => ({ ...u, coffee: !u.coffee })); if (!ui.coffee) api.openPanel("akun"); }}
           box={{ size: [0.4, 0.5, 0.36], pos: [0, 0.25, 0] }}
         >
           <Box position={[0, 0.22, -0.02]} size={[0.34, 0.44, 0.28]} color="#2f373d" rough={0.4} metal={0.2} />
@@ -509,19 +544,30 @@ function Restroom() {
 
 /* ───────────── Server / gudang ───────────── */
 function ServerRoom() {
+  const api = useWorld();
+  const conn = api.portfolio?.connectionStatus ?? "OFFLINE";
+  const guard = api.portfolio?.guardStatus ?? "SAFE";
+  const statusMat = conn === "LIVE" && guard === "SAFE" ? M.ledGreen : conn === "OFFLINE" ? M.ledRed : M.ledAmber;
   const leds = [];
   for (let rack = 0; rack < 2; rack++)
     for (let row = 0; row < 8; row++)
       leds.push({ pos: [9.0 + rack * 0.75 - 0.18, 0.35 + row * 0.2, 6.75] as V3, kind: (row % 5 === 0 ? "amber" : "green") as "amber" | "green", speed: 2 + ((row * 7 + rack * 3) % 5) });
   return (
     <group>
-      {[0, 1].map((rack) => (
-        <group key={rack} position={[9.0 + rack * 0.75, 0, 6.35]}>
-          <Box position={[0, 0.98, 0]} size={[0.65, 1.96, 0.8]} mat={M.dark} />
-          <Box position={[0, 0.98, 0.395]} size={[0.58, 1.84, 0.015]} color="#1b2226" metal={0.3} rough={0.3} cast={false} />
-          {Array.from({ length: 8 }, (_, i) => <Box key={i} position={[0, 0.3 + i * 0.2, 0.41]} size={[0.54, 0.14, 0.01]} color="#3b464c" cast={false} />)}
-        </group>
-      ))}
+      <Interactive
+        id="server_status" label="Rak server · status EA"
+        hint={`EA ${conn}${guard !== "SAFE" ? ` · ${guard}` : ""} — klik untuk buka portfolio`}
+        onActivate={() => api.openPanel("portfolio")} panel={false} box={{ size: [1.45, 2.1, 0.85], pos: [9.375, 1.05, 6.35] }}
+      >
+        {[0, 1].map((rack) => (
+          <group key={rack} position={[9.0 + rack * 0.75, 0, 6.35]}>
+            <Box position={[0, 0.98, 0]} size={[0.65, 1.96, 0.8]} mat={M.dark} />
+            <Box position={[0, 0.98, 0.395]} size={[0.58, 1.84, 0.015]} color="#1b2226" metal={0.3} rough={0.3} cast={false} />
+            {Array.from({ length: 8 }, (_, i) => <Box key={i} position={[0, 0.3 + i * 0.2, 0.41]} size={[0.54, 0.14, 0.01]} color="#3b464c" cast={false} />)}
+          </group>
+        ))}
+        <Box position={[9.375, 2.0, 6.76]} size={[1.0, 0.05, 0.03]} mat={statusMat} cast={false} />
+      </Interactive>
       <Blinkers leds={leds} />
       <group position={[11.5, 0, 6.5]}>
         {[0.4, 0.95, 1.5].map((y) => <Box key={y} position={[0, y, 0]} size={[1.0, 0.04, 0.5]} color="#c9c3b4" metal={0.4} cast={false} />)}

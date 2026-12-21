@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 interface Item { id: string; title: string; channel: string; thumb: string; live: boolean }
 const cache = new Map<string, { at: number; items: Item[] }>();
 const TTL = 10 * 60 * 1000;
+const MAX_CACHE = 100;
 
 const decode = (s: string) =>
   s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
@@ -49,6 +50,7 @@ export async function GET(req: Request) {
         thumb: it.snippet.thumbnails?.medium?.url ?? it.snippet.thumbnails?.default?.url ?? `https://i.ytimg.com/vi/${it.id.videoId}/mqdefault.jpg`,
         live: it.snippet.liveBroadcastContent === "live",
       }));
+    if (cache.size >= MAX_CACHE) { const oldest = cache.keys().next().value; if (oldest !== undefined) cache.delete(oldest); }
     cache.set(ck, { at: Date.now(), items });
     return NextResponse.json({ items });
   } catch {

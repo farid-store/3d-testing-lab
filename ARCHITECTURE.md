@@ -1,35 +1,48 @@
 # Architecture
 
 ## Isolation model
-This repository is a standalone Next.js application. Its package manifest, Next.js configuration, TypeScript configuration, app source, components, documentation, and skills all live at the repository root.
-
-The Mystery Gacha application is a separate repository and is not a dependency of this prototype.
+Aplikasi Next.js mandiri. Manifest, konfigurasi, source, dokumentasi, dan skills berada di root repository. Mystery Gacha adalah repository terpisah dan bukan dependency.
 
 ## Structure
 ```text
 .
   app/
-    globals.css
-    layout.tsx
-    page.tsx
+    api/portfolio/route.ts        proxy + sanitasi snapshot akun MT5
+    api/youtube/search/route.ts   pencarian YouTube Data API (key hanya di server)
+    api/mg/[...path]/route.ts     proxy allowlist ke API Mystery Gacha (events, partner, misi, gacha, check-in, signals, notifikasi)
+    globals.css  layout.tsx  page.tsx
   components/
-    AgentChatDemo.tsx
-    WorldCanvas.tsx
-  skills/
-  package.json
-  next.config.mjs
-  tsconfig.json
+    AgentChatDemo.tsx             chat demo lokal (jawaban tetap)
+    PortfolioPanel.tsx            panel portfolio + riwayat signal (DOM biasa)
+    hub/                          useHub (data+login), HubPanel (7 tab), types
+  lib/                            firebaseClient (Auth, dimuat dinamis), links
+    usePortfolio.ts               hook polling /api/portfolio
+    WorldCanvas.tsx               Canvas, kamera, cahaya, polling portfolio, fallback WebGL
+    world/
+      layout.ts                   data murni: denah, dinding, pintu, graf navigasi, spot aktivitas
+      Office.tsx  parts.tsx       ruangan, furnitur, dinding, pintu, sistem Interactive
+      Characters.tsx              jadwal & animasi NPC
+      cssLayer.tsx                jembatan CSS3D (iframe YouTube, widget TradingView, React root)
+      PortfolioWallScreen.tsx     dashboard portfolio (dengan error boundary)
+      boards.tsx                  papan/standee kanvas dinamis (event, misi, partner, signals)
+      screens.ts  materials.ts  markets.ts  context.tsx  Hud.tsx
+  docs/  skills/
 ```
 
 ## Rendering strategy
-- Next.js App Router for the standalone shell and routes.
-- React Three Fiber / Three.js for the interactive 3D scene.
-- Keep browser-only 3D modules behind client component boundaries.
-- Load expensive scene assets progressively.
-- Provide a lightweight fallback when WebGL is unavailable.
+- Next.js App Router; scene 3D hanya di client component (React Three Fiber + Three.js 0.170).
+- Layar live memakai CSS3DRenderer di belakang canvas; canvas diberi "lubang" transparan pada bidang layar.
+  **Aturan geometri:** semua benda opaque (bezel, rangka) harus berada di belakang bidang layar. Benda yang lebih dekat ke kamera daripada lubang akan menutupi layar.
+- Konten React pada layar (Portfolio Wall) dirender di React root terpisah dalam elemen host sendiri; tidak mewarisi context R3F, jadi komponen menerima data lewat props.
+- Fallback: pesan khusus bila WebGL tidak tersedia; karyawan dijeda bila `prefers-reduced-motion`.
 
-## Data and agent strategy
-Start with local typed configuration and deterministic demo responses. Do not introduce Firebase, authentication, external AI providers, or secrets until a later scope decision.
+## Data
+- Portfolio: hook `usePortfolio` (di `page.tsx`) polling `/api/portfolio` tiap 30 detik, hasilnya dibagi ke panel dan dinding 3D. Riwayat signal bersifat opsional (`signals: null` = sumber tidak mengirim) (dijeda saat tab tersembunyi). Bila sinkronisasi gagal, data terakhir tetap tampil dengan peringatan.
+- Market: widget TradingView; pair dikonfigurasi di `world/markets.ts`.
+- Agent: respons demo lokal; tanpa penyedia AI atau secret.
+
+## Integrasi Golden Break Hub
+Objek 3D memanggil `api.openPanel(id)` (context `WorldApi`) untuk membuka panel 2D; data ringkas (`api.hub`) dipakai papan 3D. Semua panggilan ke Mystery Gacha melewati `/api/mg/*` (server-ke-server) karena Mystery Gacha tidak mengaktifkan CORS. Token Firebase pengguna diteruskan sebagai `Authorization: Bearer`; level dan kredit selalu diputuskan oleh server Mystery Gacha.
 
 ## Deployment
-Create a separate Vercel project connected to this repository. Use the repository root (`./`) as Root Directory and the `main` branch for the initial deployment. Verify build logs before treating the prototype as ready.
+Project Vercel terpisah, Root Directory `./`, branch `main`. Periksa build log dan lakukan uji browser sebelum menyatakan fitur selesai.
