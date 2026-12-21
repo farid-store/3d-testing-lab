@@ -191,7 +191,14 @@ function MeetingRoom() {
           box={{ size: [1.75, 1.02, 0.1], pos: [0, 0, 0.02] }}
         >
           <Box position={[0, 0, 0]} size={[1.7, 0.98, 0.05]} mat={M.dark} cast={false} />
-          <mesh position={[0, 0, 0.0275]} material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
+          <group position={[0, 0, 0.0275]}>
+            <CssScreen
+              worldW={1.62} worldH={0.9} px={[960, 540]} near={12}
+              content={ui.disp.on ? { kind: "calendar", key: "economic-calendar" } : null}
+            >
+              <mesh material={scr.disp.mat}><planeGeometry args={[1.62, 0.9]} /></mesh>
+            </CssScreen>
+          </group>
         </Interactive>
       </group>
       <Plant position={[-1.6, 0, -9.0]} scale={0.9} kind={1} />
