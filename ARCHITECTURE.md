@@ -1,48 +1,95 @@
-# Architecture
+# Architecture — Golden Break Capital 3D Trading World
 
-## Isolation model
-Aplikasi Next.js mandiri. Manifest, konfigurasi, source, dokumentasi, dan skills berada di root repository. Mystery Gacha adalah repository terpisah dan bukan dependency.
+## Application boundary
 
-## Structure
+This repository contains the Next.js frontend for the Golden Break Capital 3D web experience. It is a separate deployment from the Mystery Gacha backend, but it is **integrated with that backend** through server-side API routes.
+
+- 3D frontend and server proxy: this repository.
+- Member authentication validation, level, credits, Gacha, rewards, notifications, and gated signals: Mystery Gacha backend.
+- Public MT5 portfolio snapshot: Golden Break Hub public portfolio endpoint.
+- YouTube search: this app's server route and YouTube Data API.
+
+The browser must not become the source of truth for member permissions, credits, reward outcomes, or gated trading data.
+
+## Runtime structure
+
 ```text
-.
-  app/
-    api/portfolio/route.ts        proxy + sanitasi snapshot akun MT5
-    api/youtube/search/route.ts   pencarian YouTube Data API (key hanya di server)
-    api/mg/[...path]/route.ts     proxy allowlist ke API Mystery Gacha (events, partner, misi, gacha, check-in, signals, notifikasi)
-    globals.css  layout.tsx  page.tsx
-  components/
-    AgentChatDemo.tsx             chat demo lokal (jawaban tetap)
-    PortfolioPanel.tsx            panel portfolio + riwayat signal (DOM biasa)
-    hub/                          useHub (data+login), HubPanel (7 tab), types
-  lib/                            firebaseClient (Auth, dimuat dinamis), links
-    usePortfolio.ts               hook polling /api/portfolio
-    WorldCanvas.tsx               Canvas, kamera, cahaya, polling portfolio, fallback WebGL
-    world/
-      layout.ts                   data murni: denah, dinding, pintu, graf navigasi, spot aktivitas
-      Office.tsx  parts.tsx       ruangan, furnitur, dinding, pintu, sistem Interactive
-      Characters.tsx              jadwal & animasi NPC
-      cssLayer.tsx                jembatan CSS3D (iframe YouTube, widget TradingView, React root)
-      PortfolioWallScreen.tsx     dashboard portfolio (dengan error boundary)
-      boards.tsx                  papan/standee kanvas dinamis (event, misi, partner, signals)
-      screens.ts  materials.ts  markets.ts  context.tsx  Hud.tsx
-  docs/  skills/
+Next.js App Router
+├── app/page.tsx
+│   ├── Homepage / workspace navigation / overlays
+│   └── components/WorldCanvas.tsx
+│       └── React Three Fiber Canvas
+│           ├── World context
+│           ├── Office / rooms / furniture / screens
+│           ├── Characters / animation / doors
+│           └── CSS3D bridge for embedded live DOM screens
+├── app/api
+│   ├── portfolio/route.ts       public portfolio proxy + DTO sanitization
+│   ├── mg/[...path]/route.ts    allowlisted Mystery Gacha backend proxy
+│   └── youtube/search/route.ts  server-side YouTube search
+├── components
+│   ├── hub/                     Golden Break Hub data, auth, panels, types
+│   ├── world/                   3D scene, layout, materials, markets, screens
+│   ├── PortfolioPanel.tsx       live portfolio and available trade history
+│   ├── usePortfolio.ts          polling hook
+│   └── AgentChatDemo.tsx        local canned-response preview, not live AI
+└── lib
+    ├── firebaseClient.ts        lazy Firebase Auth client
+    └── links.ts                 Golden Break Hub external link
 ```
 
 ## Rendering strategy
-- Next.js App Router; scene 3D hanya di client component (React Three Fiber + Three.js 0.170).
-- Layar live memakai CSS3DRenderer di belakang canvas; canvas diberi "lubang" transparan pada bidang layar.
-  **Aturan geometri:** semua benda opaque (bezel, rangka) harus berada di belakang bidang layar. Benda yang lebih dekat ke kamera daripada lubang akan menutupi layar.
-- Konten React pada layar (Portfolio Wall) dirender di React root terpisah dalam elemen host sendiri; tidak mewarisi context R3F, jadi komponen menerima data lewat props.
-- Fallback: pesan khusus bila WebGL tidak tersedia; karyawan dijeda bila `prefers-reduced-motion`.
 
-## Data
-- Portfolio: hook `usePortfolio` (di `page.tsx`) polling `/api/portfolio` tiap 30 detik, hasilnya dibagi ke panel dan dinding 3D. Riwayat signal bersifat opsional (`signals: null` = sumber tidak mengirim) (dijeda saat tab tersembunyi). Bila sinkronisasi gagal, data terakhir tetap tampil dengan peringatan.
-- Market: widget TradingView; pair dikonfigurasi di `world/markets.ts`.
-- Agent: respons demo lokal; tanpa penyedia AI atau secret.
+- Next.js App Router; the 3D scene is client-rendered with React Three Fiber and Three.js.
+- Live monitor content uses a CSS3DRenderer layer behind the WebGL canvas. Transparent holes in the canvas expose the CSS3D DOM at the physical monitor plane.
+- Opaque bezel/frame geometry must remain behind the screen plane. Geometry closer to the camera than the transparent aperture can occlude the live display.
+- Portfolio Wall React content mounts in an isolated DOM root. It does not inherit the R3F context; pass its data through props.
+- WebGL fallback and reduced-motion handling are provided.
 
-## Integrasi Golden Break Hub
-Objek 3D memanggil `api.openPanel(id)` (context `WorldApi`) untuk membuka panel 2D; data ringkas (`api.hub`) dipakai papan 3D. Semua panggilan ke Mystery Gacha melewati `/api/mg/*` (server-ke-server) karena Mystery Gacha tidak mengaktifkan CORS. Token Firebase pengguna diteruskan sebagai `Authorization: Bearer`; level dan kredit selalu diputuskan oleh server Mystery Gacha.
+## Data flows
+
+### Portfolio
+
+```text
+Golden Break Hub /api/admin/live-portofolio
+  -> this app /api/portfolio
+  -> sanitized PortfolioSnapshot
+  -> usePortfolio polling hook
+  -> PortfolioPanel + PortfolioWallScreen
+```
+
+The endpoint is a public showcase source. Only approved public DTO fields should be displayed. Do not add open-position details, private ticket data, or other gated information unless the backend exposes an authenticated endpoint and enforces access on the server.
+
+### Mystery Gacha / Golden Break Hub
+
+```text
+Browser UI (useHub / HubPanel / 3D boards)
+  -> same-origin /api/mg/*
+  -> fixed HTTPS Mystery Gacha backend origin
+  -> backend authentication + authorization + business rules
+```
+
+The proxy:
+- Uses a fixed backend origin (optionally overridden by HTTPS `MG_BASE_URL`).
+- Allows only explicitly listed paths and HTTP methods.
+- Forwards the Firebase ID token as `Authorization: Bearer`; it does not forward browser cookies.
+- Applies request size limits, a basic in-memory POST rate limit, timeout, and short cache for selected public GET requests.
+- Does not decide member level, credits, reward outcomes, or signals access. The backend must make those decisions.
+
+Before adding an endpoint, review its exact backend contract, allowed method, token requirement, response shape, caching, and abuse controls. An in-memory rate limiter is best-effort and is not a substitute for backend authorization or a distributed abuse-control layer.
+
+### Firebase Auth
+
+The client loads Firebase Auth lazily. The Firebase project must be the same project trusted by the Mystery Gacha backend. Configure the web app values with `NEXT_PUBLIC_FIREBASE_*` and add the deployed 3D domain to Firebase Authentication Authorized Domains. Never put service-account credentials or admin secrets in `NEXT_PUBLIC_*` variables.
+
+### YouTube
+
+The browser calls `/api/youtube/search`; `YOUTUBE_API_KEY` remains server-side. Do not expose the key in client components or HTML.
+
+### Agent chat
+
+Current agent chat is a local demonstration with fixed responses. It is not connected to an AI provider. Keep its status explicit until a secure server-side provider integration is implemented and approved.
 
 ## Deployment
-Project Vercel terpisah, Root Directory `./`, branch `main`. Periksa build log dan lakukan uji browser sebelum menyatakan fitur selesai.
+
+Deploy this repository to the intended Vercel project with Root Directory `./` and production branch `main`. Configure required environment variables in Vercel. A successful build is necessary but does not prove that Firebase, backend API permissions, upstream portfolio freshness, or browser rendering work; complete the manual checklist before release.
