@@ -1,52 +1,45 @@
 # Development Roadmap
 
-## Phase 0 — Isolation and safety
-- [x] Create a dedicated feature branch.
-- [x] Establish the isolated project folder and baseline documentation.
-- [x] Verify no paths outside `3d-testing/` are changed.
-- [x] Record baseline repository and deployment assumptions.
+## Phase 0 — Repository and integration foundation
+- [x] Import the v0.10.0 archive into a dedicated branch and verify all 49 archive files before overlay.
+- [x] Keep changes isolated from `main` until review and validation.
+- [x] Identify the 3D frontend, Mystery Gacha backend, MT5 portfolio source, and deployment boundary.
+- [ ] Complete code review and production validation before merging to `main`.
 
-## Phase 1 — Product and design specification
-- [x] Define the initial experience scope and design direction.
-- [x] Define the initial destination areas and agent roles.
-- [x] Document architecture and development standards.
+## Phase 1 — 3D experience
+- [x] Next.js App Router and React Three Fiber scene.
+- [x] Virtual office, rooms, NPCs, doors, interactive monitors, and CSS3D live screens.
+- [x] Six workspace identities and responsive overlay navigation.
+- [x] WebGL fallback and reduced-motion handling.
+- [ ] Browser QA on Chrome/Edge desktop, tablet, and mobile.
+- [ ] Performance pass for lower-powered devices and mobile GPUs.
 
-## Phase 2 — Standalone application foundation
-- [x] Add isolated package manifest and app configuration.
-- [x] Add Next.js App Router shell and global styles.
-- [x] Add Three.js / React Three Fiber scene foundation.
-- [ ] Verify local install, typecheck, dev server, and production build.
+## Phase 2 — Portfolio and market displays
+- [x] Server-side portfolio proxy and sanitized snapshot DTO.
+- [x] Portfolio panel, Portfolio Wall, stats, top pairs, MTF summary, and available trade history.
+- [x] Polling pause while tab is hidden and stale-data retention after transient failures.
+- [ ] Verify production endpoint payload and freshness against the live MT5 source.
+- [ ] Verify TradingView/YouTube screens and all configured market symbols in real browsers.
 
-## Phase 3 — 3D world
-- [x] Build the first central command-room environment prototype.
-- [x] Add six workstation zones with differentiated base materials, accent strips, and individual backboard display identities; separate architectural rooms remain future work.
-- [x] Add initial lighting, materials, room structure, and orbital camera controls.
-- [ ] Add responsive and low-performance fallbacks.
+## Phase 3 — Golden Break Hub integration
+- [x] Server proxy with fixed backend origin and endpoint/method allowlists.
+- [x] Public Events, Partner, challenge, and Gacha package data.
+- [x] Firebase Google sign-in client using the same Firebase project as Mystery Gacha.
+- [x] Member profile, check-in, Gacha pull/reveal, notifications, and gated signals UI.
+- [x] Keep credit, reward, level, and authorization decisions on Mystery Gacha backend.
+- [ ] End-to-end test with production Firebase and real member accounts at each access level.
+- [ ] Verify each proxy path and request/response contract against the deployed backend.
 
-## Phase 4 — Agents and interactions
-- [x] Add six agent identities and workstation placements.
-- [x] Add click interactions for 3D workstations and destination cards.
-- [x] Add contextual agent profile panels.
-- [x] Add local canned-response conversation previews (AI is not connected).
-- [x] Add zone navigation from specialist cards with smooth camera focus and return-to-overview behavior.
-- [x] Add subtle animated activity beacons and on-screen interaction guidance.
-- [ ] Add keyboard navigation and richer transition/accessibility cues.
+## Phase 4 — Production hardening
+- [ ] Run `npm ci`, `npm run typecheck`, and `npm run build` in CI with the supported Node version.
+- [ ] Resolve every build/type/runtime issue before merge.
+- [ ] Verify required Vercel environment variables and Firebase Authorized Domains.
+- [ ] Browser smoke test and inspect console/network errors.
+- [ ] Verify accessibility, keyboard operation, responsive layouts, and reduced-motion behavior.
+- [ ] Confirm no secrets or private account data are committed.
 
-## Phase 5 — Quality and performance
-- [ ] Test desktop, tablet, and mobile.
-- [ ] Test keyboard and pointer interaction.
-- [ ] Optimize geometry, textures, draw calls, and loading.
-- [ ] Check WebGL fallback and reduced-motion behavior.
-- [ ] Pass production build and browser smoke tests.
-
-## Phase 6 — Independent preview deployment
-- [ ] Create separate Vercel project.
-- [ ] Set Root Directory to `3d-testing`.
-- [ ] Configure only required environment variables.
-- [ ] Deploy and verify preview URL.
-- [ ] Record deployment details in this README.
-
-## Phase 7 — Review and optional integration
-- [ ] User reviews the standalone experience.
-- [ ] Document approved changes.
-- [ ] Consider integration with the main site only after explicit approval.
+## Phase 5 — Release
+- [ ] Review the complete diff against `main`.
+- [ ] Merge only after checks and user approval.
+- [ ] Deploy `main` to the intended Vercel project and verify the production URL.
+- [ ] Record the deployed commit and remaining known limitations.

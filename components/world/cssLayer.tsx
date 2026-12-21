@@ -106,32 +106,43 @@ export function CssScreen({ worldW, worldH, px, content, near, children, portal 
   contentRef.current = content;
 
   // Render konten React di root DOM terpisah, bukan sebagai child R3F.
-  // Ini menjaga komponen portfolio tetap reaktif tanpa membuat <div> masuk ke THREE namespace.
+  // Setiap root memakai elemen "host" sendiri (anak dari `el`) supaya createRoot tidak pernah dipanggil dua kali
+  // pada container yang sama (Strict Mode dev), dan unmount ditunda ke microtask agar tidak terjadi
+  // "synchronously unmount a root while React was already rendering".
+  const hasPortal = portal != null;
   const portalRoot = useRef<Root | null>(null);
   const portalRef = useRef(portal);
   portalRef.current = portal;
 
   useEffect(() => {
-    if (portal == null) return;
-    const root = createRoot(el);
+    if (!hasPortal) return;
+    const host = document.createElement("div");
+    host.style.cssText = "width:100%;height:100%";
+    el.appendChild(host);
+    const root = createRoot(host);
     portalRoot.current = root;
     root.render(portalRef.current);
     return () => {
       portalRoot.current = null;
-      root.unmount();
-      el.replaceChildren();
+      queueMicrotask(() => { root.unmount(); host.remove(); });
     };
-  }, [el]);
+  }, [el, hasPortal]);
 
   useEffect(() => {
-    if (portal != null) portalRoot.current?.render(portal);
-  }, [portal]);
+    if (hasPortal) portalRoot.current?.render(portal);
+  }, [portal, hasPortal]);
 
   useEffect(() => {
     if (!scene) return;
     scene.add(obj);
-    return () => { scene.remove(obj); el.innerHTML = ""; el.remove(); st.current.key = ""; };
-  }, [scene, obj, el]);
+    return () => {
+      scene.remove(obj);
+      el.remove();
+      // jangan hapus isi `el` bila dikelola React root; konten non-React dibersihkan di sini
+      if (!hasPortal) el.innerHTML = "";
+      st.current.key = "";
+    };
+  }, [scene, obj, el, hasPortal]);
 
   useFrame((_, dt) => {
     const g = grp.current;

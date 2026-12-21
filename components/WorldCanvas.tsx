@@ -6,7 +6,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Vector3 } from "three";
 import type { AmbientLight, DirectionalLight, HemisphereLight } from "three";
 import { WorldCtx, createSim, initialUI } from "./world/context";
-import type { PortfolioSnapshot, Sel, Sim, UIState, WorldApi } from "./world/context";
+import type { HubLite, PortfolioSnapshot, Sel, Sim, UIState, WorldApi } from "./world/context";
+import type { PanelId } from "./hub/types";
 import { ROOMS } from "./world/layout";
 import type { AgentId, RoomId } from "./world/layout";
 import { createScreens, updateScreens } from "./world/screens";
@@ -163,9 +164,24 @@ function Scene({ api, focus, cssRoot }: { api: WorldApi; focus: Focus; cssRoot: 
 }
 
 /* ───────────── Komponen utama ───────────── */
-export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed = 1337 }: {
+function detectWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch { return false; }
+}
+
+export default function WorldCanvas({ onSelect, focusAgent, focusRoom = null, showHud = true, seed = 1337, portfolio, portfolioError, hub, onOpenPanel }: {
   onSelect: (id: AgentId) => void;
+  /** Snapshot portfolio (dipolling oleh pemanggil lewat usePortfolio). */
+  portfolio: PortfolioSnapshot | null;
+  portfolioError: string | null;
+  /** Data Mystery Gacha untuk papan 3D, dan callback untuk membuka panel 2D dari objek 3D. */
+  hub: HubLite;
+  onOpenPanel: (id: PanelId) => void;
   focusAgent: AgentId | null;
+  /** Fokuskan kamera ke satu ruangan (mis. dari navigasi area). null = tidak ada permintaan ruangan. */
+  focusRoom?: RoomId | null;
   /** Tampilkan overlay kontrol (navigasi ruangan, panel objek, jeda karyawan, mode malam). */
   showHud?: boolean;
   /** Seed acak jadwal karyawan (sama = perilaku bisa direproduksi untuk debugging). */
@@ -182,33 +198,27 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
   const [info, setInfo] = useState<{ room: string; act: string } | null>(null);
   const [cssRoot, setCssRoot] = useState<HTMLDivElement | null>(null);
   const [showMonitorMenu, setShowMonitorMenu] = useState(false);
-  const [portfolio, setPortfolio] = useState<PortfolioSnapshot | null>(null);
-  const [portfolioError, setPortfolioError] = useState<string | null>("Menghubungkan ke Golden Break Capital…");
+  const [ready, setReady] = useState(false);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
 
+  useEffect(() => { setWebgl(detectWebGL()); }, []);
+
+  // hormati preferensi reduced-motion: karyawan diam (bisa dilanjutkan dari HUD)
   useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const response = await fetch("/api/portfolio", { cache: "no-store" });
-        const payload = await response.json() as { item?: PortfolioSnapshot | null; error?: string };
-        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-        if (!active) return;
-        setPortfolio(payload.item ?? null);
-        setPortfolioError(payload.item ? null : (payload.error || "Data akun belum tersedia."));
-      } catch (error) {
-        if (!active) return;
-        setPortfolioError(error instanceof Error ? error.message : "Koneksi portfolio gagal.");
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setUI((u) => ({ ...u, paused: true }));
   }, []);
 
   useEffect(() => {
     if (focusAgent) { setFocus({ type: "agent", id: focusAgent }); setSel({ kind: "agent", id: focusAgent }); }
     else setFocus({ type: "all" });
   }, [focusAgent]);
+
+  const prevRoom = useRef<RoomId | null>(null);
+  useEffect(() => {
+    if (focusRoom) { setFocus({ type: "room", id: focusRoom }); setSel({ kind: "room", id: focusRoom }); }
+    else if (prevRoom.current) setFocus((f) => (f.type === "room" ? { type: "all" } : f));
+    prevRoom.current = focusRoom;
+  }, [focusRoom]);
 
   useEffect(() => {
     if (sel?.kind !== "agent") { setInfo(null); return; }
@@ -238,8 +248,20 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
 
   const api = useMemo<WorldApi>(() => ({
     ui, setUI, sim, sel, setSel, hover: setHover, selectAgent, pickRoom, focusScreen,
-    portfolio, portfolioError,
-  }), [ui, sim, sel, selectAgent, pickRoom, focusScreen, portfolio, portfolioError]);
+    portfolio, portfolioError, hub, openPanel: onOpenPanel,
+  }), [ui, sim, sel, selectAgent, pickRoom, focusScreen, portfolio, portfolioError, hub, onOpenPanel]);
+
+  if (webgl === false) {
+    return (
+      <div role="alert" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 24, background: "#0b1115", color: "#f3efe4" }}>
+        <div style={{ maxWidth: 420 }}>
+          <div style={{ color: "#d6a24c", fontWeight: 800, letterSpacing: ".16em", fontSize: 12 }}>GOLDEN BREAK CAPITAL</div>
+          <h2 style={{ margin: "10px 0 8px", fontSize: 22 }}>3D tidak dapat dimuat</h2>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "#9fb3b8" }}>Browser atau perangkat ini tidak mendukung WebGL. Aktifkan akselerasi hardware, perbarui browser, atau coba Chrome / Edge versi terbaru.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
@@ -247,12 +269,12 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
       <div ref={setCssRoot} style={{ position: "absolute", inset: 0, zIndex: 0, overflow: "hidden" }} />
       {/* saat "fokus layar", canvas meneruskan klik ke iframe di belakangnya */}
       <div style={{ position: "absolute", inset: 0, zIndex: 1, pointerEvents: inScreen ? "none" : "auto" }}>
-        <Canvas
+        {webgl && <Canvas
           shadows dpr={[1, 1.5]} camera={{ position: [16, 17, 19], fov: 34 }} gl={{ antialias: true, alpha: true }}
-          onCreated={({ gl }) => { gl.setClearColor("#e9f0ed", 0); }}
+          onCreated={({ gl }) => { gl.setClearColor("#e9f0ed", 0); window.setTimeout(() => setReady(true), 500); }}
         >
           <Scene api={api} focus={focus} cssRoot={cssRoot} />
-        </Canvas>
+        </Canvas>}
       </div>
       {showHud && (
         <Hud
@@ -274,35 +296,34 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
           Keluar dari fokus · Esc
         </button>
       )}
+      {webgl && (
+        <div className={`world-loading ${ready ? "done" : ""}`} aria-hidden={ready} role="status">
+          <div className="world-loading-card"><span className="world-loading-mark">GB</span><b>Memuat dunia 3D…</b><small>Menyiapkan tekstur dan ruangan</small></div>
+        </div>
+      )}
+      {!showHud && hoverText && !inScreen && <div className="world-tooltip" role="tooltip">{hoverText}</div>}
       {!showHud && (
         <>
-          <button
-            type="button"
-            aria-expanded={showMonitorMenu}
-            aria-label="Pilih POV monitor trading"
-            onClick={() => { setShowMonitorMenu((v) => !v); setSel(null); }}
-            style={{
-              position: "absolute", top: 72, right: 132, zIndex: 12,
-              display: "inline-flex", alignItems: "center", gap: 8,
-              padding: "10px 14px", border: "1px solid rgba(255,255,255,.82)",
-              borderRadius: 11, background: showMonitorMenu ? "rgba(241,163,61,.98)" : "rgba(39,49,54,.96)",
-              color: showMonitorMenu ? "#1f2a2e" : "#fff",
-              boxShadow: "0 7px 20px rgba(37,57,53,.18)",
-              fontSize: 12, fontWeight: 700, cursor: "pointer",
-            }}
-          >
-            ◉ Monitor POV
-          </button>
+          <div className="world-tools" role="toolbar" aria-label="Kontrol dunia 3D">
+            <button type="button" className={`tool-btn ${showMonitorMenu ? "on" : ""}`} aria-expanded={showMonitorMenu} aria-label="Pilih POV monitor trading"
+              onClick={() => { setShowMonitorMenu((v) => !v); setSel(null); }}>
+              <span aria-hidden>◉</span><span className="lbl">Monitor POV</span>
+            </button>
+            <button type="button" className="tool-btn" aria-label="Buka YouTube TV"
+              onClick={() => { setUI((u) => ({ ...u, tv: { ...u.tv, on: true } })); setFocus({ type: "room", id: "media" }); setSel({ kind: "object", id: "tv" }); }}>
+              <span aria-hidden className="accent">▶</span><span className="lbl">YouTube TV</span>
+            </button>
+            <button type="button" className={`tool-btn ${ui.night ? "on" : ""}`} aria-pressed={ui.night} aria-label="Mode malam"
+              onClick={() => setUI((u) => ({ ...u, night: !u.night }))}>
+              <span aria-hidden>{ui.night ? "☾" : "☀"}</span><span className="lbl">{ui.night ? "Malam" : "Siang"}</span>
+            </button>
+            <button type="button" className={`tool-btn ${ui.paused ? "on" : ""}`} aria-pressed={ui.paused} aria-label="Jeda aktivitas karyawan"
+              onClick={() => setUI((u) => ({ ...u, paused: !u.paused }))}>
+              <span aria-hidden>{ui.paused ? "▶" : "❚❚"}</span><span className="lbl">{ui.paused ? "Lanjutkan" : "Jeda NPC"}</span>
+            </button>
+          </div>
           {showMonitorMenu && (
-            <div style={{
-              position: "absolute", top: 122, right: 18, zIndex: 13,
-              width: 310, maxWidth: "calc(100% - 36px)",
-              maxHeight: "calc(100% - 142px)", overflowY: "auto",
-              padding: 14, border: "1px solid rgba(31,42,46,.12)",
-              borderRadius: 12, background: "rgba(250,248,242,.97)",
-              color: "#1f2a2e", boxShadow: "0 8px 28px rgba(31,42,46,.2)",
-              fontFamily: "inherit", fontSize: 12,
-            }}>
+            <div className="world-popover" role="dialog" aria-label="Pilih monitor trading">
               <div style={{ fontWeight: 800, marginBottom: 4 }}>Pilih monitor trading</div>
               <div style={{ opacity: .65, marginBottom: 10 }}>Kamera akan bergerak ke depan monitor yang dipilih.</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
@@ -311,70 +332,20 @@ export default function WorldCanvas({ onSelect, focusAgent, showHud = true, seed
                   const cfg = ui.monCfg[id] ?? defaultCfg(id);
                   const label = pairLabel(cfg.symbol);
                   return (
-                    <button key={id} type="button"
-                      onClick={() => { setFocus({ type: "screen", id: `mon_${id}` }); setSel(null); setShowMonitorMenu(false); }}
-                      style={{
-                        textAlign: "left", padding: "9px 10px", borderRadius: 8,
-                        border: "1px solid rgba(31,42,46,.16)", background: "#fff",
-                        color: "#1f2a2e", cursor: "pointer", font: "inherit",
-                      }}>
+                    <button key={id} type="button" className="pop-item"
+                      onClick={() => { setFocus({ type: "screen", id: `mon_${id}` }); setSel(null); setShowMonitorMenu(false); }}>
                       <span style={{ display: "block", fontWeight: 800 }}>{label}</span>
                       <span style={{ display: "block", opacity: .6, fontSize: 10 }}>Monitor {row + 1} · {side.toUpperCase()}</span>
                     </button>
                   );
                 }))}
               </div>
-              <button type="button" onClick={() => setShowMonitorMenu(false)}
-                style={{ marginTop: 10, width: "100%", padding: "7px 10px", borderRadius: 8,
-                  border: "1px solid rgba(31,42,46,.16)", background: "transparent",
-                  color: "#1f2a2e", cursor: "pointer", font: "inherit" }}>Tutup</button>
+              <button type="button" className="pop-close" onClick={() => setShowMonitorMenu(false)}>Tutup</button>
             </div>
           )}
-          <button
-            type="button"
-            aria-label="Buka YouTube TV"
-            onClick={() => {
-              setUI((u) => ({ ...u, tv: { ...u.tv, on: true } }));
-              setFocus({ type: "room", id: "media" });
-              setSel({ kind: "object", id: "tv" });
-            }}
-            style={{
-              position: "absolute", top: 72, right: 18, zIndex: 12,
-              display: "inline-flex", alignItems: "center", gap: 8,
-              padding: "10px 14px", border: "1px solid rgba(255,255,255,.82)",
-              borderRadius: 11, background: "rgba(39,49,54,.96)", color: "#fff",
-              boxShadow: "0 7px 20px rgba(37,57,53,.18)",
-              fontSize: 12, fontWeight: 700, cursor: "pointer",
-            }}
-          >
-            <span style={{ color: "#f1a33d", fontSize: 13 }}>▶</span>
-            YouTube TV
-          </button>
           {sel?.kind === "object" && sel.id === "tv" && (
-            <div
-              style={{
-                position: "absolute", top: 122, right: 18, zIndex: 13,
-                width: 350, maxWidth: "calc(100% - 36px)",
-                maxHeight: "calc(100% - 142px)", overflowY: "auto",
-                padding: 14, border: "1px solid rgba(31,42,46,.12)",
-                borderRadius: 12, background: "rgba(250,248,242,.97)",
-                color: "#1f2a2e", boxShadow: "0 8px 28px rgba(31,42,46,.2)",
-                fontFamily: "inherit", fontSize: 12,
-              }}
-            >
-              <button
-                type="button"
-                aria-label="Tutup YouTube TV"
-                onClick={() => setSel(null)}
-                style={{
-                  position: "absolute", top: 7, right: 8, zIndex: 1,
-                  width: 27, height: 27, border: "1px solid rgba(31,42,46,.16)",
-                  borderRadius: 7, background: "rgba(255,255,255,.8)",
-                  color: "#1f2a2e", fontSize: 18, lineHeight: 1, cursor: "pointer",
-                }}
-              >
-                ×
-              </button>
+            <div className="world-popover wide" role="dialog" aria-label="YouTube TV">
+              <button type="button" aria-label="Tutup YouTube TV" onClick={() => setSel(null)} className="pop-x">×</button>
               <TvPanel ui={ui} setUI={setUI} onFocus={() => focusScreen("tv")} />
             </div>
           )}
