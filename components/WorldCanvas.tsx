@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Vector3 } from "three";
+import { TOUCH, Vector3 } from "three";
 import type { AmbientLight, DirectionalLight, HemisphereLight } from "three";
 import { WorldCtx, createSim, initialUI } from "./world/context";
 import type { PortfolioSnapshot, Sel, Sim, UIState, WorldApi } from "./world/context";
@@ -41,6 +41,9 @@ function Rig({ focus, sim }: { focus: Focus; sim: Sim }) {
     c.enablePan = true;
     c.screenSpacePanning = true;
     c.panSpeed = 1.0;
+    // Gestur eksplisit: satu jari untuk rotasi, dua jari untuk zoom + pan.
+    c.touches.ONE = TOUCH.ROTATE;
+    c.touches.TWO = TOUCH.DOLLY_PAN;
     ctl.current = c;
     return () => { c.dispose(); ctl.current = null; };
   }, [camera, gl]);
