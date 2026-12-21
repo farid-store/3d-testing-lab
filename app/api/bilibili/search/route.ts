@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Item = { id: string; title: string; channel: string; thumb: string; live: false };
+type Item = { id: string; title: string; channel: string; thumb: string; live: false; duration: string };
 const cache = new Map<string, { at: number; items: Item[] }>();
 const TTL = 10 * 60 * 1000;
 
@@ -59,6 +59,7 @@ export async function GET(req: Request) {
           channel: cleanText(row.author),
           thumb: /^https:\/\//.test(thumb) ? thumb : "",
           live: false as const,
+          duration: cleanText(row.duration),
         };
       })
       .filter((row) => row.thumb);
