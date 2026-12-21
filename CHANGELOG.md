@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 — Integrasi web dan hardening awal
+- Menyelaraskan README, scope, roadmap, arsitektur, dokumentasi handoff, dan checklist QA dengan kondisi v0.10.0: frontend 3D terpisah yang terhubung ke backend Mystery Gacha melalui proxy server.
+- Memperketat sanitasi snapshot portfolio: angka non-finite dinormalisasi, status koneksi/guard dibatasi ke nilai yang dikenal, dan status trade tidak otomatis dianggap OPEN bila waktu/status tidak tersedia.
+- Pemilihan daftar riwayat mengutamakan array yang berisi data agar array kosong lebih awal tidak menutupi riwayat yang tersedia di field berikutnya.
+- Konfirmasi hadiah Gacha yang gagal kini mempertahankan reveal/session dan menampilkan pesan error agar pengguna dapat mencoba kembali.
+- Menyiapkan CI dengan Node.js 24.12.0 dan `npm ci` sesuai runtime dependency pada lockfile.
+- Status typecheck, production build, Firebase live auth, dan browser QA tetap menunggu eksekusi verifikasi pada commit kandidat; perubahan kode tidak dianggap lolos hanya dari commit.
+
 Semua perubahan penting pada prototipe Golden Break 3D Zone dicatat di sini (terbaru di atas).
 
 ## 0.10.0 — Integrasi Golden Break Hub (Mystery Gacha)
